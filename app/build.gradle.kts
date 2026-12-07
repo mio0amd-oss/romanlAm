@@ -13,8 +13,8 @@ android {
         applicationId = "ir.romanism.reader"
         minSdk = 28
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.4.5"
+        versionCode = 12
+        versionName = "1.4.6"
     }
 
     // امضای ریلیز فقط وقتی فعال می‌شود که فایل کی‌استور از طریق پراپرتی‌های
