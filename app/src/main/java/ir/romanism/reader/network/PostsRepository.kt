@@ -4,13 +4,30 @@ import android.content.Context
 import ir.romanism.reader.model.Post
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 private const val CACHE_FILE = "posts_cache.json"
+
+// بک‌اند آمار و بنر رمانیسم (ورکر Cloudflare): پینگ باز شدن برنامه و
+// پیکربندی بنر کمپین. هر دو عمومی‌اند و به سکرت ادمین نیاز ندارند.
+private const val STATS_BASE_URL = "https://stats.romanism.ir"
+private const val STATS_PREFS = "romanism_stats"
+private const val DEVICE_ID_KEY = "device_id"
+
+/** بنر کمپین لایک که ادمین از ربات سروش تنظیم می‌کند. */
+data class BannerConfig(
+    val postUrl: String,
+    val target: Int,
+    val title: String,
+)
 
 /**
  * منبع فهرست رمان‌ها:
@@ -151,4 +168,56 @@ object PostsRepository {
 
             destPath
         }
+
+    /**
+     * پینگ باز شدن برنامه: یک شناسه‌ی تصادفی دستگاه را یک بار می‌سازد و
+     * نگه می‌دارد و هر بار باز شدن برنامه آن را به بک‌اند می‌فرستد. بک‌اند
+     * هر دستگاه را در هر روز فقط یک بار می‌شمرد. خطا هیچ‌وقت به کاربر
+     * نشان داده نمی‌شود و برنامه را اذیت نمی‌کند.
+     */
+    suspend fun sendAppPing(context: Context) = withContext(Dispatchers.IO) {
+        try {
+            val prefs = context.getSharedPreferences(STATS_PREFS, Context.MODE_PRIVATE)
+            var deviceId = prefs.getString(DEVICE_ID_KEY, null)
+            if (deviceId.isNullOrBlank()) {
+                deviceId = UUID.randomUUID().toString()
+                prefs.edit().putString(DEVICE_ID_KEY, deviceId).apply()
+            }
+            val body = "{\"device_id\":\"$deviceId\"}"
+                .toRequestBody("application/json; charset=utf-8".toMediaType())
+            val request = Request.Builder()
+                .url("$STATS_BASE_URL/ping")
+                .post(body)
+                .build()
+            client.newCall(request).execute().use { }
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * بنر فعلی کمپین را می‌خواند؛ null یعنی بنری فعال نیست یا دریافت نشد.
+     * تعداد واکنش‌های زنده‌ی پست از سروش قابل خواندن نیست، پس فقط لینک
+     * پست و هدف نمایش داده می‌شود.
+     */
+    suspend fun fetchBanner(): BannerConfig? = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url("$STATS_BASE_URL/banner")
+                .build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val json = JSONObject(response.body?.string() ?: return@withContext null)
+                if (!json.optBoolean("enabled", false)) return@withContext null
+                val postUrl = json.optString("post_url", "")
+                if (postUrl.isBlank()) return@withContext null
+                BannerConfig(
+                    postUrl = postUrl,
+                    target = json.optInt("target", 0),
+                    title = json.optString("title", ""),
+                )
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 }
