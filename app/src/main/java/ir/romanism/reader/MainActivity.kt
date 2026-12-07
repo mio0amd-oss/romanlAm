@@ -880,53 +880,49 @@ private fun CampaignBanner(
     onDismiss: () -> Unit,
     onReact: () -> Unit,
 ) {
+    // بنر نازک و ظریف: یک خط، فونت کوچک، حاشیه‌ی باریک.
+    val line = banner.title.ifBlank { "با یه ری‌اکشن از ما حمایت کن" } +
+        if (banner.target > 0) " · هدف: ${toPersianDigits(banner.target)} واکنش" else ""
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = PlumSurfaceHigh),
-        border = BorderStroke(1.dp, RoseMain.copy(alpha = 0.5f))
+        border = BorderStroke(0.5.dp, RoseMain.copy(alpha = 0.35f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 10.dp, end = 2.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("📢", fontSize = 20.sp)
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = banner.title.ifBlank { "با یه ری‌اکشن از ما حمایت کن" },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (banner.target > 0) {
-                        "هدف: ${toPersianDigits(banner.target)} واکنش"
-                    } else {
-                        "به پست سر بزن"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = InkSoft,
-                    maxLines = 1
-                )
-            }
-            TextButton(onClick = onReact) {
-                Text("ری‌اکشن بزن", color = RoseMain)
+            Text("❤️", fontSize = 14.sp)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = line,
+                style = MaterialTheme.typography.bodySmall,
+                color = Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = onReact,
+                modifier = Modifier.height(28.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+            ) {
+                Text("ری‌اکشن بزن", fontSize = 12.sp, color = RoseMain)
             }
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(24.dp)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = "بستن بنر",
                     tint = InkSoft,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
