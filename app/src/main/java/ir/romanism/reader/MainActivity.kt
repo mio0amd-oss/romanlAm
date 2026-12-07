@@ -942,9 +942,6 @@ private fun BookCard(
     val tags = remember(post.description) { extractTags(post.description) }
     val titleText = remember(post.fileName) { safeTitle(post.fileName) }
     val snippetText = remember(post.description) { snippet(post.description) }
-    // رنگ جلد یک بار برای هر پست انتخاب می‌شود. گرادیان برداشته شد: هر کارت
-    // با گرادیان و سایه موقع اسکرول روی گوشی‌های ضعیف هزینه‌ی رندر زیادی داشت.
-    val coverColor = remember(post.fileUrl) { coverPalette(post.fileUrl).first() }
 
     Box(
         modifier = Modifier
@@ -966,38 +963,6 @@ private fun BookCard(
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(112.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(coverColor)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.MenuBook,
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.92f),
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(40.dp)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(8.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color.Black.copy(alpha = 0.35f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = if (isBin) "BIN" else "PDF",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isBin) GoldSoft else Color.White
-                        )
-                    }
-                }
-
                 Text(
                     text = titleText,
                     style = MaterialTheme.typography.titleMedium,
@@ -1016,10 +981,25 @@ private fun BookCard(
                     modifier = Modifier.heightIn(min = 40.dp)
                 )
 
-                if (tags.isNotEmpty()) {
-                    // تگ‌ها حداکثر ۴ عدد کوتاه‌اند؛ Row ساده به‌جای LazyRow تو در تو
-                    // که موقع اسکرول گرید هزینه‌ی زیادی داشت.
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // برچسب نوع فایل (PDF/BIN) + تگ‌ها در یک ردیف؛ بخش رنگی جلد
+                // برداشته شد تا رندر هر کارت سبک‌تر و اسکرول روان‌تر شود.
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(PlumSurfaceHigh)
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = if (isBin) "BIN" else "PDF",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isBin) GoldSoft else InkSoft,
+                            maxLines = 1
+                        )
+                    }
+                    if (tags.isNotEmpty()) {
+                        // تگ‌ها حداکثر ۴ عدد کوتاه‌اند؛ Row ساده به‌جای LazyRow تو در تو
+                        // که موقع اسکرول گرید هزینه‌ی زیادی داشت.
                         tags.forEach { tag ->
                             Box(
                                 modifier = Modifier
