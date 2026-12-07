@@ -18,8 +18,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      # packages: '' چون این اکشن پیش‌فرض می‌خواد پکیج قدیمی و حذف‌شده‌ی "tools" رو نصب کنه
-      # که دیگه تو ریپازیتوری گوگل وجود نداره و کل مرحله رو خراب می‌کنه.
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
@@ -35,11 +33,27 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Prepare release keystore (if secrets are set)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$GITHUB_WORKSPACE/release.keystore"
+          {
+            echo "RELEASE_KEYSTORE_FILE=$GITHUB_WORKSPACE/release.keystore"
+            echo "RELEASE_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+            echo "RELEASE_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}"
+            echo "RELEASE_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}"
+          } >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        run: |
+          gradle assembleRelease --stacktrace \
+            -PRELEASE_KEYSTORE_FILE="${RELEASE_KEYSTORE_FILE:-}" \
+            -PRELEASE_KEYSTORE_PASSWORD="${RELEASE_KEYSTORE_PASSWORD:-}" \
+            -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-}" \
+            -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-}"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: RomanismReader-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: RomanismReader-release-apk
+          path: app/build/outputs/apk/release/*.apk
