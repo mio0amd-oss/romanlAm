@@ -917,12 +917,9 @@ private fun BookCard(
     val tags = remember(post.description) { extractTags(post.description) }
     val titleText = remember(post.fileName) { safeTitle(post.fileName) }
     val snippetText = remember(post.description) { snippet(post.description) }
-    // گرادیان جلد هم یک بار برای هر پست ساخته می‌شود؛ قبلاً با هر بازرسم
-    // از نو ساخته می‌شد. انیمیشن کوچک‌شدن با لمس هم برداشته شد: به هر کارت
-    // یک لایه‌ی سخت‌افزاری جدا می‌داد و روی گوشی‌های ضعیف اسکرول را لگ‌دار می‌کرد.
-    val coverBrush = remember(post.fileUrl) {
-        Brush.linearGradient(coverPalette(post.fileUrl))
-    }
+    // رنگ جلد یک بار برای هر پست انتخاب می‌شود. گرادیان برداشته شد: هر کارت
+    // با گرادیان و سایه موقع اسکرول روی گوشی‌های ضعیف هزینه‌ی رندر زیادی داشت.
+    val coverColor = remember(post.fileUrl) { coverPalette(post.fileUrl).first() }
 
     Box(
         modifier = Modifier
@@ -933,6 +930,9 @@ private fun BookCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = PlumSurface),
+            // سایه‌ی کارت خاموش است: رندر سایه برای هر کارت موقع اسکرول
+            // روی گوشی‌های ضعیف گران تمام می‌شد.
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             border = BorderStroke(1.dp, OutlineSoft.copy(alpha = 0.55f))
         ) {
             Column(
@@ -946,7 +946,7 @@ private fun BookCard(
                         .fillMaxWidth()
                         .height(112.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(coverBrush)
+                        .background(coverColor)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.MenuBook,
@@ -1048,21 +1048,14 @@ private fun GradientPill(
     progress: Float? = null,
 ) {
     val alpha = if (enabled) 1f else 0.45f
-    // گرادیان دکمه یک بار ساخته می‌شود تا با هر بازرسم کارت از نو ساخته نشود.
-    val bgBrush = remember(alpha) {
-        Brush.horizontalGradient(
-            listOf(
-                RoseMain.copy(alpha = alpha),
-                RoseDeep.copy(alpha = alpha)
-            )
-        )
-    }
+    // رنگ دکمه ثابت است؛ گرادیان برداشته شد تا رندر هر کارت سبک‌تر شود.
+    val bgColor = RoseMain.copy(alpha = alpha)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(42.dp)
             .clip(RoundedCornerShape(15.dp))
-            .background(bgBrush)
+            .background(bgColor)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
