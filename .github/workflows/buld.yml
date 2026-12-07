@@ -34,9 +34,14 @@ jobs:
           gradle-version: '8.13'
 
       - name: Prepare release keystore (if secrets are set)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$GITHUB_WORKSPACE/release.keystore"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No keystore secret set, building unsigned release."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/release.keystore"
           {
             echo "RELEASE_KEYSTORE_FILE=$GITHUB_WORKSPACE/release.keystore"
             echo "RELEASE_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
