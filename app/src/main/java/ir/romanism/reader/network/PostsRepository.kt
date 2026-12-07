@@ -93,7 +93,17 @@ object PostsRepository {
         return list.reversed()
     }
 
-    suspend fun downloadPdf(url: String, destPath: String): String =
+    /**
+     * دانلود استریم با گزارش پیشرفت: فایل تکه‌تکه خوانده و نوشته می‌شود تا
+     * هم حافظه پر نشود و هم درصد واقعی دانلود (۰ تا ۱، یا null وقتی حجم
+     * نامشخص است) به رابط کاربری برسد. گزارش حداکثر هر ۱۲۰ میلی‌ثانیه
+     * فرستاده می‌شود تا بازرسم‌های بی‌مورد کم شود.
+     */
+    suspend fun downloadPdf(
+        url: String,
+        destPath: String,
+        onProgress: (downloaded: Long, total: Long?) -> Unit = { _, _ -> }
+    ): String =
         withContext(Dispatchers.IO) {
             val request = Request.Builder().url(url).build()
 
@@ -102,15 +112,35 @@ object PostsRepository {
                     throw Exception("خطا در دانلود فایل: ${response.code}")
                 }
 
-                val bytes = response.body?.bytes()
-                    ?: throw Exception("فایل خالی است")
+                val body = response.body ?: throw Exception("فایل خالی است")
+                val total = body.contentLength().takeIf { it > 0 }
 
                 val destination = File(destPath)
                 destination.parentFile?.mkdirs()
 
                 // دانلود را اتمیک‌تر می‌کنیم تا فایل ناقص به عنوان فایل آفلاین شناخته نشود.
                 val temporary = File(destination.parentFile, "${destination.name}.part")
-                temporary.writeBytes(bytes)
+                var downloaded = 0L
+                var lastReport = 0L
+
+                body.byteStream().use { input ->
+                    temporary.outputStream().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var read: Int
+                        while (input.read(buffer).also { read = it } != -1) {
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastReport >= 120 ||
+                                (total != null && downloaded >= total)
+                            ) {
+                                onProgress(downloaded, total)
+                                lastReport = now
+                            }
+                        }
+                    }
+                }
+                onProgress(downloaded, total)
 
                 if (destination.exists()) destination.delete()
                 if (!temporary.renameTo(destination)) {
