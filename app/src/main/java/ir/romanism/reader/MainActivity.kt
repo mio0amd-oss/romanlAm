@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -600,16 +601,6 @@ fun AppRoot() {
 
                 Spacer(Modifier.height(10.dp))
 
-                // بنر کمپین لایک: کنار سرچ، بالای تگ‌ها؛ هیچ‌چیز را قفل نمی‌کند.
-                if (banner != null && !bannerDismissed) {
-                    CampaignBanner(
-                        banner = banner!!,
-                        onDismiss = { bannerDismissed = true },
-                        onReact = { openUrl(context, banner!!.postUrl) }
-                    )
-                    Spacer(Modifier.height(10.dp))
-                }
-
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp),
@@ -685,8 +676,36 @@ fun AppRoot() {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)
                     ) {
+                        // بنر کمپین لایک بین رمان‌ها می‌آید: بعد از ۶ رمان اول،
+                        // به پهنای دو ستون، با حال‌وهوای «حمایت از ما».
+                        val firstChunk = filtered.take(6)
+                        val restChunk = filtered.drop(6)
                         items(
-                            items = filtered,
+                            items = firstChunk,
+                            key = { "${it.fileName}|${it.fileUrl}" },
+                            contentType = { "book" }
+                        ) { post ->
+                            BookCard(
+                                post = post,
+                                isDownloading = downloadingUrl == post.fileUrl,
+                                downloadProgress = downloadProgress[post.fileUrl],
+                                onShowSummary = { selectedPost = post },
+                                onOpen = {
+                                    scope.launch { openPost(post) }
+                                }
+                            )
+                        }
+                        if (banner != null && !bannerDismissed && filtered.size > 6) {
+                            item(span = { GridItemSpan(2) }) {
+                                CampaignBanner(
+                                    banner = banner!!,
+                                    onDismiss = { bannerDismissed = true },
+                                    onReact = { openUrl(context, banner!!.postUrl) }
+                                )
+                            }
+                        }
+                        items(
+                            items = restChunk,
                             key = { "${it.fileName}|${it.fileUrl}" },
                             contentType = { "book" }
                         ) { post ->
@@ -869,7 +888,7 @@ private fun CampaignBanner(
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = banner.title.ifBlank { "پست جدید رمانیسم" },
+                    text = banner.title.ifBlank { "با یه ری‌اکشن از ما حمایت کن" },
                     style = MaterialTheme.typography.labelLarge,
                     color = Ink,
                     maxLines = 1,
