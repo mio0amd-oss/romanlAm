@@ -13,8 +13,40 @@ android {
         applicationId = "ir.romanism.reader"
         minSdk = 28
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3"
+        versionCode = 6
+        versionName = "1.4"
+    }
+
+    // امضای ریلیز فقط وقتی فعال می‌شود که فایل کی‌استور از طریق پراپرتی‌های
+    // Gradle داده شده باشد (مثلاً از سکرت‌های گیت‌هاب اکشن). بدون آن، بیلد
+    // ریلیز بدون امضا ساخته می‌شود تا امضای اشتباه جای امضای اصلی را نگیرد.
+    // کی‌استور هرگز داخل ریپو نیست؛ همان یک کی‌استور برای همه‌ی نسخه‌ها
+    // استفاده می‌شود تا آپدیت سر جایش نصب شود.
+    signingConfigs {
+        val keystorePath = properties["RELEASE_KEYSTORE_FILE"] as String?
+        val keystoreFile = keystorePath?.let { File(it) }
+        if (keystoreFile != null && keystoreFile.exists()) {
+            create("release") {
+                storeFile = keystoreFile
+                storePassword = properties["RELEASE_KEYSTORE_PASSWORD"] as String?
+                keyAlias = properties["RELEASE_KEY_ALIAS"] as String?
+                keyPassword = properties["RELEASE_KEY_PASSWORD"] as String?
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfigs.findByName("release")?.let {
+                signingConfig = it
+            }
+        }
     }
 
     packaging {
