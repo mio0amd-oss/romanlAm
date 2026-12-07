@@ -41,7 +41,8 @@ jobs:
             echo "No keystore secret set, building unsigned release."
             exit 0
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/release.keystore"
+          echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d -i > "$GITHUB_WORKSPACE/release.keystore"
+          ls -l "$GITHUB_WORKSPACE/release.keystore"
           {
             echo "RELEASE_KEYSTORE_FILE=$GITHUB_WORKSPACE/release.keystore"
             echo "RELEASE_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
