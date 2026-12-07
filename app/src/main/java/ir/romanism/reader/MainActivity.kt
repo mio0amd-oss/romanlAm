@@ -63,6 +63,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -110,6 +111,7 @@ import ir.romanism.reader.pdf.PdfViewerActivity
 import kotlinx.coroutines.launch
 import java.io.File
 import java.security.MessageDigest
+import kotlin.math.roundToInt
 
 // ==================== طراحی و تم «شب رمانیسم» ====================
 
@@ -358,6 +360,8 @@ fun AppRoot() {
     var refreshing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var downloadingUrl by remember { mutableStateOf<String?>(null) }
+    // پیشرفت دانلود هر فایل: آدرس فایل -> ۰ تا ۱، یا null وقتی حجم فایل نامشخص است.
+    var downloadProgress by remember { mutableStateOf<Map<String, Float?>>(emptyMap()) }
     var selectedPost by remember { mutableStateOf<Post?>(null) }
     var crashLog by remember { mutableStateOf<String?>(null) }
 
@@ -409,13 +413,18 @@ fun AppRoot() {
 
     suspend fun openPost(post: Post) {
         downloadingUrl = post.fileUrl
+        downloadProgress = downloadProgress + (post.fileUrl to 0f)
         try {
             val existing = findExistingLocalFile(context, post)
             val pdfFile = if (existing != null) {
                 PdfFileUtils.normalizeDownloadedFile(existing)
             } else {
                 val dest = localFileFor(context, post)
-                PostsRepository.downloadPdf(post.fileUrl, dest.absolutePath)
+                PostsRepository.downloadPdf(post.fileUrl, dest.absolutePath) { downloaded, total ->
+                    val fraction =
+                        if (total != null && total > 0) downloaded.toFloat() / total else null
+                    downloadProgress = downloadProgress + (post.fileUrl to fraction)
+                }
                 PdfFileUtils.normalizeDownloadedFile(dest)
             }
 
@@ -429,6 +438,7 @@ fun AppRoot() {
             error = e.message
         } finally {
             downloadingUrl = null
+            downloadProgress = downloadProgress - post.fileUrl
         }
     }
 
@@ -648,11 +658,13 @@ fun AppRoot() {
                     ) {
                         items(
                             items = filtered,
-                            key = { "${it.fileName}|${it.fileUrl}" }
+                            key = { "${it.fileName}|${it.fileUrl}" },
+                            contentType = { "book" }
                         ) { post ->
                             BookCard(
                                 post = post,
                                 isDownloading = downloadingUrl == post.fileUrl,
+                                downloadProgress = downloadProgress[post.fileUrl],
                                 onShowSummary = { selectedPost = post },
                                 onOpen = {
                                     scope.launch { openPost(post) }
@@ -674,12 +686,18 @@ private fun ReaderHeader(
     onOpenLocal: () -> Unit,
     onDonate: () -> Unit,
 ) {
-    val spin = rememberInfiniteTransition(label = "refreshSpin")
-    val angle by spin.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing))
-    )
+    // انیمیشن چرخش فقط وقتی رفرش فعال است ساخته می‌شود؛ قبلاً بی‌وقفه
+    // در حال اجرا بود و هدر را هر فریم بازرسم می‌کرد که اسکرول را کند می‌کرد.
+    val angle: Float = if (refreshing) {
+        val spin = rememberInfiniteTransition(label = "refreshSpin")
+        spin.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing))
+        ).value
+    } else {
+        0f
+    }
 
     Row(
         modifier = Modifier
@@ -802,6 +820,7 @@ private fun SearchField(
 private fun BookCard(
     post: Post,
     isDownloading: Boolean,
+    downloadProgress: Float?,
     onShowSummary: () -> Unit,
     onOpen: () -> Unit,
 ) {
@@ -814,7 +833,10 @@ private fun BookCard(
     )
 
     val isBin = post.fileName.lowercase().endsWith(".bin")
-    val tags = extractTags(post.description)
+    // تگ‌ها و متن خلاصه فقط وقتی محتوای پست عوض شود محاسبه می‌شوند، نه با هر بازرسم.
+    val tags = remember(post.description) { extractTags(post.description) }
+    val titleText = remember(post.fileName) { safeTitle(post.fileName) }
+    val snippetText = remember(post.description) { snippet(post.description) }
 
     Box(
         modifier = Modifier
@@ -874,7 +896,7 @@ private fun BookCard(
                 }
 
                 Text(
-                    text = safeTitle(post.fileName),
+                    text = titleText,
                     style = MaterialTheme.typography.titleMedium,
                     color = Ink,
                     maxLines = 2,
@@ -883,7 +905,7 @@ private fun BookCard(
                 )
 
                 Text(
-                    text = snippet(post.description),
+                    text = snippetText,
                     style = MaterialTheme.typography.bodySmall,
                     color = InkSoft,
                     maxLines = 2,
@@ -892,8 +914,10 @@ private fun BookCard(
                 )
 
                 if (tags.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(tags.size) { index ->
+                    // تگ‌ها حداکثر ۴ عدد کوتاه‌اند؛ Row ساده به‌جای LazyRow تو در تو
+                    // که موقع اسکرول گرید هزینه‌ی زیادی داشت.
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tags.forEach { tag ->
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(9.dp))
@@ -901,7 +925,7 @@ private fun BookCard(
                                     .padding(horizontal = 7.dp, vertical = 3.dp)
                             ) {
                                 Text(
-                                    text = "#${tags[index]}",
+                                    text = "#$tag",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = InkSoft,
                                     maxLines = 1
@@ -916,6 +940,7 @@ private fun BookCard(
                 GradientPill(
                     text = if (isDownloading) "در حال آماده‌سازی…" else "مطالعه",
                     enabled = !isDownloading,
+                    progress = if (isDownloading) downloadProgress else null,
                     onClick = onOpen
                 )
             }
@@ -941,6 +966,8 @@ private fun GradientPill(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // پیشرفت دانلود ۰ تا ۱؛ null یعنی حجم فایل نامشخص است (نشانگر چرخان).
+    progress: Float? = null,
 ) {
     val alpha = if (enabled) 1f else 0.45f
     Box(
@@ -965,6 +992,29 @@ private fun GradientPill(
                 style = MaterialTheme.typography.labelLarge,
                 color = Color.White.copy(alpha = alpha)
             )
+        } else if (progress != null) {
+            val percent = (progress * 100).roundToInt().coerceIn(0, 100)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    text = "${toPersianDigits(percent)}٪ دانلود شده",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White,
+                    maxLines = 1
+                )
+                Spacer(Modifier.width(10.dp))
+                LinearProgressIndicator(
+                    progress = progress,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = Color.White,
+                    trackColor = Color.White.copy(alpha = 0.3f)
+                )
+            }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(
