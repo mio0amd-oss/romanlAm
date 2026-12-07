@@ -601,6 +601,16 @@ fun AppRoot() {
 
                 Spacer(Modifier.height(10.dp))
 
+                // بنر کمپین لایک بالای تگ‌ها هم هست (علاوه بر بنر بین رمان‌ها).
+                if (banner != null && !bannerDismissed) {
+                    CampaignBanner(
+                        banner = banner!!,
+                        onDismiss = { bannerDismissed = true },
+                        onReact = { openUrl(context, banner!!.postUrl) }
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp),
