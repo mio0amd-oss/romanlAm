@@ -15,15 +15,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -105,6 +103,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import ir.romanism.reader.model.Post
+import ir.romanism.reader.network.BannerConfig
 import ir.romanism.reader.network.PostsRepository
 import ir.romanism.reader.pdf.PdfFileUtils
 import ir.romanism.reader.pdf.PdfViewerActivity
@@ -305,6 +304,13 @@ private fun openDonationPage(context: Context) {
     }
 }
 
+private fun openUrl(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: Exception) {
+    }
+}
+
 private fun safeTitle(fileName: String): String {
     return fileName
         .substringBeforeLast('.', fileName)
@@ -364,6 +370,9 @@ fun AppRoot() {
     var downloadProgress by remember { mutableStateOf<Map<String, Float?>>(emptyMap()) }
     var selectedPost by remember { mutableStateOf<Post?>(null) }
     var crashLog by remember { mutableStateOf<String?>(null) }
+    // بنر کمپین لایک (از بک‌اند) و بستن موقتش برای همین نشست.
+    var banner by remember { mutableStateOf<BannerConfig?>(null) }
+    var bannerDismissed by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -371,6 +380,12 @@ fun AppRoot() {
 
     LaunchedEffect(Unit) {
         crashLog = readAndClearCrashLog(context)
+    }
+
+    // پینگ باز شدن برنامه، یک بار با هر بار باز شدن؛ بک‌اند هر دستگاه را
+    // در هر روز فقط یک بار می‌شمرد و خطایش هیچ‌وقت دیده نمی‌شود.
+    LaunchedEffect(Unit) {
+        PostsRepository.sendAppPing(context)
     }
 
     val pickLocalPdf = rememberLauncherForActivityResult(
@@ -445,6 +460,10 @@ fun AppRoot() {
     suspend fun load(showSpinner: Boolean = true) {
         if (showSpinner) loading = true
         error = null
+
+        // بنر کمپین را هم تازه می‌کنیم؛ اگر بنری نباشد یا دریافت نشود،
+        // بنر قبلی سر جایش می‌ماند.
+        PostsRepository.fetchBanner()?.let { banner = it }
 
         try {
             val fresh = PostsRepository.fetchPosts(context)
@@ -580,6 +599,16 @@ fun AppRoot() {
                 )
 
                 Spacer(Modifier.height(10.dp))
+
+                // بنر کمپین لایک: کنار سرچ، بالای تگ‌ها؛ هیچ‌چیز را قفل نمی‌کند.
+                if (banner != null && !bannerDismissed) {
+                    CampaignBanner(
+                        banner = banner!!,
+                        onDismiss = { bannerDismissed = true },
+                        onReact = { openUrl(context, banner!!.postUrl) }
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
 
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -817,6 +846,65 @@ private fun SearchField(
 }
 
 @Composable
+private fun CampaignBanner(
+    banner: BannerConfig,
+    onDismiss: () -> Unit,
+    onReact: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = PlumSurfaceHigh),
+        border = BorderStroke(1.dp, RoseMain.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("📢", fontSize = 20.sp)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = banner.title.ifBlank { "پست جدید رمانیسم" },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (banner.target > 0) {
+                        "هدف: ${toPersianDigits(banner.target)} واکنش"
+                    } else {
+                        "به پست سر بزن"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkSoft,
+                    maxLines = 1
+                )
+            }
+            TextButton(onClick = onReact) {
+                Text("ری‌اکشن بزن", color = RoseMain)
+            }
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(28.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "بستن بنر",
+                    tint = InkSoft,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun BookCard(
     post: Post,
     isDownloading: Boolean,
@@ -824,32 +912,22 @@ private fun BookCard(
     onShowSummary: () -> Unit,
     onOpen: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.965f else 1f,
-        animationSpec = tween(120),
-        label = "cardScale"
-    )
-
     val isBin = post.fileName.lowercase().endsWith(".bin")
     // تگ‌ها و متن خلاصه فقط وقتی محتوای پست عوض شود محاسبه می‌شوند، نه با هر بازرسم.
     val tags = remember(post.description) { extractTags(post.description) }
     val titleText = remember(post.fileName) { safeTitle(post.fileName) }
     val snippetText = remember(post.description) { snippet(post.description) }
+    // گرادیان جلد هم یک بار برای هر پست ساخته می‌شود؛ قبلاً با هر بازرسم
+    // از نو ساخته می‌شد. انیمیشن کوچک‌شدن با لمس هم برداشته شد: به هر کارت
+    // یک لایه‌ی سخت‌افزاری جدا می‌داد و روی گوشی‌های ضعیف اسکرول را لگ‌دار می‌کرد.
+    val coverBrush = remember(post.fileUrl) {
+        Brush.linearGradient(coverPalette(post.fileUrl))
+    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onShowSummary
-            )
+            .clickable(onClick = onShowSummary)
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -868,7 +946,7 @@ private fun BookCard(
                         .fillMaxWidth()
                         .height(112.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Brush.linearGradient(coverPalette(post.fileUrl)))
+                        .background(coverBrush)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.MenuBook,
@@ -970,19 +1048,21 @@ private fun GradientPill(
     progress: Float? = null,
 ) {
     val alpha = if (enabled) 1f else 0.45f
+    // گرادیان دکمه یک بار ساخته می‌شود تا با هر بازرسم کارت از نو ساخته نشود.
+    val bgBrush = remember(alpha) {
+        Brush.horizontalGradient(
+            listOf(
+                RoseMain.copy(alpha = alpha),
+                RoseDeep.copy(alpha = alpha)
+            )
+        )
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(42.dp)
             .clip(RoundedCornerShape(15.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        RoseMain.copy(alpha = alpha),
-                        RoseDeep.copy(alpha = alpha)
-                    )
-                )
-            )
+            .background(bgBrush)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
