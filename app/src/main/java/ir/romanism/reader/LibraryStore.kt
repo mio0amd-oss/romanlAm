@@ -1,0 +1,108 @@
+package ir.romanism.reader
+
+import android.content.Context
+
+/**
+ * داده‌های شخصی کتابخانه‌ی کاربر که در SharedPreferences
+ * «romanism_library» نگه داشته می‌شوند:
+ * - نشان‌شده‌ها (علاقه‌مندی‌ها)
+ * - پیشرفت مطالعه‌ی هر رمان (صفحه‌ای که خواندن آنجا مانده)
+ * - فهرست رمان‌های شناخته‌شده (برای خبر رمان جدید)
+ * - روز آخرین یادآوری رمان‌های نیمه‌کاره
+ *
+ * کلید هر رمان همان آدرس فایل (fileUrl) است؛ همین کلید در
+ * PdfViewerActivity هم برای ذخیره و ادامه‌ی خواندن استفاده می‌شود.
+ */
+object LibraryStore {
+
+    private const val PREFS = "romanism_library"
+    private const val KEY_FAVORITES = "favorites"
+    private const val KEY_PROGRESS_PREFIX = "progress_"
+    private const val KEY_KNOWN_POSTS = "known_posts"
+    private const val KEY_LAST_REMINDER_DAY = "last_unfinished_reminder_day"
+
+    data class ReadingProgress(
+        val page: Int, // شماره‌ی صفحه، از ۰
+        val totalPages: Int, // تعداد کل صفحات؛ ۰ یعنی نامشخص
+        val updatedAt: Long, // زمان آخرین مطالعه (میلی‌ثانیه)
+        val title: String,
+    )
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    // ---------- نشان‌شده‌ها ----------
+
+    fun getFavorites(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_FAVORITES, emptySet()) ?: emptySet()
+
+    fun isFavorite(context: Context, fileUrl: String): Boolean =
+        getFavorites(context).contains(fileUrl)
+
+    fun setFavorite(context: Context, fileUrl: String, favorite: Boolean) {
+        val current = getFavorites(context).toMutableSet()
+        if (favorite) current.add(fileUrl) else current.remove(fileUrl)
+        prefs(context).edit().putStringSet(KEY_FAVORITES, current).apply()
+    }
+
+    // ---------- پیشرفت مطالعه ----------
+
+    private fun progressKey(fileUrl: String) = KEY_PROGRESS_PREFIX + fileUrl
+
+    fun saveProgress(
+        context: Context,
+        fileUrl: String,
+        page: Int,
+        totalPages: Int,
+        title: String,
+    ) {
+        // صفحه‌ی ۰ یعنی اول کتاب؛ ذخیره‌اش بی‌فایده است.
+        if (page <= 0) return
+        val value = "$page|$totalPages|${System.currentTimeMillis()}|$title"
+        prefs(context).edit().putString(progressKey(fileUrl), value).apply()
+    }
+
+    fun getProgress(context: Context, fileUrl: String): ReadingProgress? {
+        val raw = prefs(context).getString(progressKey(fileUrl), null) ?: return null
+        val parts = raw.split("|", limit = 4)
+        if (parts.size < 3) return null
+        return ReadingProgress(
+            page = parts[0].toIntOrNull() ?: return null,
+            totalPages = parts[1].toIntOrNull() ?: 0,
+            updatedAt = parts[2].toLongOrNull() ?: 0L,
+            title = if (parts.size > 3) parts[3] else "",
+        )
+    }
+
+    fun clearProgress(context: Context, fileUrl: String) {
+        prefs(context).edit().remove(progressKey(fileUrl)).apply()
+    }
+
+    fun getAllProgress(context: Context): Map<String, ReadingProgress> {
+        val out = mutableMapOf<String, ReadingProgress>()
+        for (key in prefs(context).all.keys) {
+            if (!key.startsWith(KEY_PROGRESS_PREFIX)) continue
+            val fileUrl = key.removePrefix(KEY_PROGRESS_PREFIX)
+            getProgress(context, fileUrl)?.let { out[fileUrl] = it }
+        }
+        return out
+    }
+
+    // ---------- رمان‌های شناخته‌شده (برای خبر رمان جدید) ----------
+
+    fun getKnownPostUrls(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_KNOWN_POSTS, emptySet()) ?: emptySet()
+
+    fun setKnownPostUrls(context: Context, urls: Set<String>) {
+        prefs(context).edit().putStringSet(KEY_KNOWN_POSTS, urls).apply()
+    }
+
+    // ---------- یادآوری نیمه‌کاره‌ها (یک بار در روز) ----------
+
+    fun getLastUnfinishedReminderDay(context: Context): String? =
+        prefs(context).getString(KEY_LAST_REMINDER_DAY, null)
+
+    fun setLastUnfinishedReminderDay(context: Context, day: String) {
+        prefs(context).edit().putString(KEY_LAST_REMINDER_DAY, day).apply()
+    }
+}
