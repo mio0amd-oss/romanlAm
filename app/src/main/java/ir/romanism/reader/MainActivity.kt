@@ -13,14 +13,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -375,6 +380,27 @@ fun AppRoot() {
     var banner by remember { mutableStateOf<BannerConfig?>(null) }
     var bannerDismissed by remember { mutableStateOf(false) }
 
+    // فِلینگ با اصطکاک کم و بدون قطع زودهنگام: مثل تلگرام، بعد از رها کردن
+    // انگشت هم لیست با مومنتوم به حرکتش ادامه می‌دهد. رفتار پیش‌فرض وقتی
+    // یک فریم نتواند اسکرول را مصرف کند فِلینگ را لغو می‌کند؛ اینجا لغو
+    // نمی‌کنیم تا روی گوشی ضعیف وسط فِلینگ سریع نایستد.
+    val flingBehavior = remember {
+        object : FlingBehavior {
+            override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+                var velocityLeft = initialVelocity
+                var lastValue = 0f
+                AnimationState(initialValue = 0f, initialVelocity = initialVelocity)
+                    .animateDecay(exponentialDecay(frictionMultiplier = 0.3f)) {
+                        val delta = value - lastValue
+                        scrollBy(delta)
+                        lastValue = value
+                        velocityLeft = velocity
+                    }
+                return velocityLeft
+            }
+        }
+    }
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -684,50 +710,46 @@ fun AppRoot() {
                         modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        flingBehavior = flingBehavior
                     ) {
-                        // بنر کمپین لایک بین رمان‌ها می‌آید: بعد از ۶ رمان اول،
-                        // به پهنای دو ستون، با حال‌وهوای «حمایت از ما».
-                        val firstChunk = filtered.take(6)
-                        val restChunk = filtered.drop(6)
-                        items(
-                            items = firstChunk,
-                            key = { "${it.fileName}|${it.fileUrl}" },
-                            contentType = { "book" }
-                        ) { post ->
-                            BookCard(
-                                post = post,
-                                isDownloading = downloadingUrl == post.fileUrl,
-                                downloadProgress = downloadProgress[post.fileUrl],
-                                onShowSummary = { selectedPost = post },
-                                onOpen = {
-                                    scope.launch { openPost(post) }
-                                }
-                            )
-                        }
-                        if (banner != null && !bannerDismissed && filtered.size > 6) {
-                            item(span = { GridItemSpan(2) }) {
-                                CampaignBanner(
-                                    banner = banner!!,
-                                    onDismiss = { bannerDismissed = true },
-                                    onReact = { openUrl(context, banner!!.postUrl) }
+                        // بنرها بین رمان‌ها تکرار می‌شوند: بعد از ۶ رمان اول،
+                        // بعد هر ۳۰ رمان، به پهنای دو ستون. جمله‌ی بنرها یکی
+                        // نیست؛ یکی در میان جمله‌ی دوم را نشان می‌دهند.
+                        var cursor = 0
+                        var bannerCount = 0
+                        while (cursor < filtered.size) {
+                            val chunkSize = if (cursor == 0) 6 else 30
+                            val end = minOf(cursor + chunkSize, filtered.size)
+                            val chunk = filtered.subList(cursor, end)
+                            items(
+                                items = chunk,
+                                key = { "${it.fileName}|${it.fileUrl}" },
+                                contentType = { "book" }
+                            ) { post ->
+                                BookCard(
+                                    post = post,
+                                    isDownloading = downloadingUrl == post.fileUrl,
+                                    downloadProgress = downloadProgress[post.fileUrl],
+                                    onShowSummary = { selectedPost = post },
+                                    onOpen = {
+                                        scope.launch { openPost(post) }
+                                    }
                                 )
                             }
-                        }
-                        items(
-                            items = restChunk,
-                            key = { "${it.fileName}|${it.fileUrl}" },
-                            contentType = { "book" }
-                        ) { post ->
-                            BookCard(
-                                post = post,
-                                isDownloading = downloadingUrl == post.fileUrl,
-                                downloadProgress = downloadProgress[post.fileUrl],
-                                onShowSummary = { selectedPost = post },
-                                onOpen = {
-                                    scope.launch { openPost(post) }
+                            cursor = end
+                            if (banner != null && !bannerDismissed && cursor < filtered.size) {
+                                val alternate = bannerCount % 2 == 1
+                                item(span = { GridItemSpan(2) }) {
+                                    CampaignBanner(
+                                        banner = banner!!,
+                                        useAlternateText = alternate,
+                                        onDismiss = { bannerDismissed = true },
+                                        onReact = { openUrl(context, banner!!.postUrl) }
+                                    )
                                 }
-                            )
+                                bannerCount++
+                            }
                         }
                     }
                 }
@@ -879,9 +901,16 @@ private fun CampaignBanner(
     banner: BannerConfig,
     onDismiss: () -> Unit,
     onReact: () -> Unit,
+    // جمله‌ی دوم برای بنرهای یکی‌درمیان بین رمان‌ها؛ همه‌ی بنرها یکی نیستند.
+    useAlternateText: Boolean = false,
 ) {
     // بنر نازک و ظریف: یک خط، فونت کوچک، حاشیه‌ی باریک.
-    val line = banner.title.ifBlank { "با یه ری‌اکشن از ما حمایت کن" } +
+    val title = if (useAlternateText) {
+        "یه ری‌اکشن کوچیک، یه حمایت بزرگه"
+    } else {
+        banner.title.ifBlank { "با یه ری‌اکشن از ما حمایت کن" }
+    }
+    val line = title +
         if (banner.target > 0) " · هدف: ${toPersianDigits(banner.target)} واکنش" else ""
     Card(
         modifier = Modifier
