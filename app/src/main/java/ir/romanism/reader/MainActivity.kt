@@ -475,10 +475,6 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     var showUpdateSheet by remember { mutableStateOf(openUpdateInitially) }
     var updateDownloading by remember { mutableStateOf(false) }
     var updateDownloadProgress by remember { mutableStateOf<Float?>(null) }
-    // نسخه‌ی نصب‌شده؛ مبنای مقایسه با ریلیز تازه.
-    val installedCode = remember { installedVersionCode(LocalContext.current) }
-    val updateAvailable = latestRelease != null &&
-        latestRelease!!.versionCode > installedCode
 
     // فِلینگ با اصطکاک کم و بدون قطع زودهنگام: مثل تلگرام، بعد از رها کردن
     // انگشت هم لیست با مومنتوم به حرکتش ادامه می‌دهد. رفتار پیش‌فرض وقتی
@@ -507,6 +503,11 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    // نسخه‌ی نصب‌شده؛ مبنای مقایسه با ریلیز تازه.
+    val installedCode = remember(context) { installedVersionCode(context) }
+    val updateAvailable = latestRelease != null &&
+        latestRelease!!.versionCode > installedCode
 
     LaunchedEffect(Unit) {
         crashLog = readAndClearCrashLog(context)
