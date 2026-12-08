@@ -25,9 +25,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,14 +41,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,7 +100,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -101,6 +110,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -113,6 +123,7 @@ import ir.romanism.reader.network.BannerConfig
 import ir.romanism.reader.network.PostsRepository
 import ir.romanism.reader.pdf.PdfFileUtils
 import ir.romanism.reader.pdf.PdfViewerActivity
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import java.io.File
 import java.security.MessageDigest
@@ -400,6 +411,9 @@ fun AppRoot() {
             }
         }
     }
+
+    // وضعیت گرید برای نوار اسکرول کناری.
+    val gridState = rememberLazyGridState()
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -705,14 +719,18 @@ fun AppRoot() {
                         onAction = null
                     )
 
-                    else -> LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                        flingBehavior = flingBehavior
+                    else -> BoxWithConstraints(
+                        modifier = Modifier.fillMaxSize()
                     ) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier.fillMaxSize(),
+                            state = gridState,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                            flingBehavior = flingBehavior
+                        ) {
                         // بنرها بین رمان‌ها تکرار می‌شوند: بعد از ۶ رمان اول،
                         // بعد هر ۳۰ رمان، به پهنای دو ستون. جمله‌ی بنرها یکی
                         // نیست؛ یکی در میان جمله‌ی دوم را نشان می‌دهند.
@@ -751,6 +769,22 @@ fun AppRoot() {
                                 bannerCount++
                             }
                         }
+                        // نوار اسکرول گوشه‌ی راست (فیزیکی): با کشیدنش بالا و
+                        // پایین می‌روی؛ جایگذاری مطلق است تا در چیدمان
+                        // راست‌به‌چپ هم سمت راست بماند.
+                        val scrollbarWidth = 20.dp
+                        FastScroller(
+                            state = gridState,
+                            modifier = Modifier
+                                .offset {
+                                    IntOffset(
+                                        (maxWidth - scrollbarWidth).roundToPx(),
+                                        0
+                                    )
+                                }
+                                .fillMaxHeight()
+                                .width(scrollbarWidth)
+                        )
                     }
                 }
             }
@@ -894,6 +928,70 @@ private fun SearchField(
             unfocusedLeadingIconColor = InkSoft
         )
     )
+}
+
+@Composable
+private fun FastScroller(
+    state: LazyGridState,
+    modifier: Modifier = Modifier,
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    var trackHeightPx by remember { mutableStateOf(0) }
+
+    val layoutInfo = state.layoutInfo
+    val visibleItems = layoutInfo.visibleItemsInfo
+    val totalItems = layoutInfo.totalItemsCount
+    val viewportHeight = layoutInfo.viewportSize.height
+
+    // میانگین ارتفاع هر ردیف؛ کارت‌ها هم‌اندازه‌اند، پس تخمین پایدار است.
+    val avgRowHeight = if (visibleItems.isEmpty()) 0f
+        else visibleItems.map { it.size.height.toFloat() }.average().toFloat()
+    val totalRows = (totalItems + 1) / 2
+    val totalHeight = avgRowHeight * totalRows
+    val maxScroll = (totalHeight - viewportHeight).coerceAtLeast(0f)
+
+    val firstVisible = visibleItems.firstOrNull()
+    val scrolled = if (firstVisible == null) 0f
+        else (firstVisible.index / 2) * avgRowHeight - firstVisible.offset.y.toFloat()
+    val trackHeight = trackHeightPx.toFloat()
+    val minThumb = with(density) { 48.dp.toPx() }
+    val thumbHeight = if (trackHeight <= 0f || totalHeight <= 0f) 0f
+        else (viewportHeight / totalHeight * trackHeight).coerceIn(minThumb, trackHeight)
+    val travel = (trackHeight - thumbHeight).coerceAtLeast(0f)
+    val thumbOffset = if (travel <= 0f || maxScroll <= 0f) 0f
+        else (scrolled / maxScroll * travel).coerceIn(0f, travel)
+    val scrollFactor = if (travel <= 0f) 0f else maxScroll / travel
+
+    val dragState = rememberDraggableState { delta ->
+        coroutineScope.launch {
+            state.scrollBy(delta * scrollFactor)
+        }
+    }
+
+    // فقط وقتی محتوا از صفحه بلندتر است نوار را نشان بده.
+    val showScrollbar = totalItems > 0 && viewportHeight > 0 && maxScroll > 0f && thumbHeight > 0f
+
+    Box(
+        modifier = modifier
+            .onSizeChanged { trackHeightPx = it.height }
+            .draggable(
+                orientation = Orientation.Vertical,
+                state = dragState
+            )
+    ) {
+        if (showScrollbar) {
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(0, thumbOffset.roundToInt()) }
+                    .align(Alignment.TopCenter)
+                    .width(6.dp)
+                    .height(with(density) { thumbHeight.toDp() })
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(RoseMain)
+            )
+        }
+    }
 }
 
 @Composable
