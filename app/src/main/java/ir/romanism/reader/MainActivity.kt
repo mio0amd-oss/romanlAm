@@ -1070,13 +1070,50 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                     Spacer(Modifier.height(10.dp))
                 }
 
+                // ردیف تگ‌های جستجو: همه، عاشقانه، صحنه‌دار، ...
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // چیپ‌های بخش‌های کتابخانه: نشان‌شده‌ها، دانلود شده‌ها،
-                    // نیمه‌خوانده‌ها. زدن دوباره‌ی چیپ فعال، بخش را برمی‌دارد.
+                    items(BookTags.size) { index ->
+                        val tag = BookTags[index]
+                        val isAll = tag == "همه"
+                        val selected = if (isAll) activeTag == null && query.isBlank() && libraryFilter == LibraryFilter.ALL else activeTag == tag
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                if (isAll) {
+                                    activeTag = null
+                                } else {
+                                    activeTag = if (activeTag == tag) null else tag
+                                    query = ""
+                                }
+                                libraryFilter = LibraryFilter.ALL
+                            },
+                            label = { Text(tag) },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = PlumSurfaceHigh,
+                                selectedContainerColor = RoseMain,
+                                labelColor = InkSoft,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                // ردیف جدا برای بخش‌های کتابخانه، زیر تگ‌ها: نشان‌شده‌ها،
+                // دانلود شده‌ها، نیمه‌خوانده‌ها، خوانده‌شده‌ها. این‌ها صفحه‌ی
+                // جدا هستند، نه تگ جستجو؛ ظاهرشان مثل تگ‌هاست. زدن دوباره‌ی
+                // چیپ فعال، بخش را برمی‌دارد.
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     item {
                         LibraryFilterChip(
                             filter = LibraryFilter.FAVORITES,
@@ -1135,31 +1172,6 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                                 activeTag = null
                                 query = ""
                             }
-                        )
-                    }
-                    items(BookTags.size) { index ->
-                        val tag = BookTags[index]
-                        val isAll = tag == "همه"
-                        val selected = if (isAll) activeTag == null && query.isBlank() && libraryFilter == LibraryFilter.ALL else activeTag == tag
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                if (isAll) {
-                                    activeTag = null
-                                } else {
-                                    activeTag = if (activeTag == tag) null else tag
-                                    query = ""
-                                }
-                                libraryFilter = LibraryFilter.ALL
-                            },
-                            label = { Text(tag) },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = PlumSurfaceHigh,
-                                selectedContainerColor = RoseMain,
-                                labelColor = InkSoft,
-                                selectedLabelColor = Color.White
-                            )
                         )
                     }
                 }
@@ -1549,28 +1561,11 @@ private fun LibraryFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val icon = when (filter) {
-        LibraryFilter.FAVORITES -> if (selected) Icons.Filled.Favorite else Icons.Outlined.Favorite
-        LibraryFilter.DOWNLOADED -> Icons.Outlined.Download
-        LibraryFilter.UNFINISHED -> Icons.Outlined.Bookmark
-        LibraryFilter.READ -> Icons.Outlined.CheckCircle
-        LibraryFilter.ALL -> Icons.Outlined.MenuBook
-    }
+    // مثل تگ‌ها: فقط متن، همان شکل و رنگ چیپ‌های تگ.
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (selected) Color.White else RoseMain,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(filter.label)
-            }
-        },
+        label = { Text(filter.label) },
         shape = RoundedCornerShape(14.dp),
         colors = FilterChipDefaults.filterChipColors(
             containerColor = PlumSurfaceHigh,
