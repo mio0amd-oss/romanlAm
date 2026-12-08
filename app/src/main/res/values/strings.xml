@@ -11,4 +11,15 @@
     <string name="reader_night_off">حالت شب خاموش شد</string>
     <string name="reader_night_soft">حالت شب: ملایم</string>
     <string name="reader_night_strong">حالت شب: قوی</string>
+    <string name="reader_bookmark">نشانک</string>
+    <string name="reader_bookmark_added">نشانک شد</string>
+    <string name="reader_bookmark_removed">نشانک برداشته شد</string>
+    <string name="reader_bookmark_remove">حذف نشانک</string>
+    <string name="reader_goto_page">رفتن به صفحه</string>
+    <string name="reader_goto">رفتن</string>
+    <string name="reader_brightness">روشنایی صفحه</string>
+    <string name="reader_brightness_system">روشنایی سیستم</string>
+    <string name="reader_keep_screen_on">صفحه روشن بماند</string>
+    <string name="reader_bookmarks">نشانک‌ها</string>
+    <string name="reader_no_bookmarks">هنوز نشانکی نداری؛ روی دکمه‌ی نشانک در بالای صفحه بزن.</string>
 </resources>
