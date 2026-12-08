@@ -117,12 +117,46 @@ object PostsRepository {
                         "description",
                         obj.optString("text", "")
                     ),
-                    fileUrl = obj.optString("file_url", "")
+                    fileUrl = obj.optString("file_url", ""),
+                    code = obj.optInt("code", 0),
                 )
             )
         }
 
         return list.reversed()
+    }
+
+    /**
+     * حجم فایل را بدون دانلودش می‌خواند (برای نمایش «حجم فایل» قبل از
+     * دانلود): اول HEAD می‌زند؛ اگر سرور HEAD را قبول نکرد، با GET
+     * بازه‌ای (Range: bytes=0-0) حجم را از Content-Range می‌خواند.
+     * null یعنی حجم معلوم نشد.
+     */
+    suspend fun fetchFileSize(url: String): Long? = withContext(Dispatchers.IO) {
+        try {
+            val head = Request.Builder().url(url).head().build()
+            client.newCall(head).execute().use { response ->
+                if (response.isSuccessful) {
+                    val length = response.header("Content-Length")?.toLongOrNull()
+                    if (length != null && length > 0) return@withContext length
+                }
+            }
+        } catch (_: Exception) {
+        }
+        try {
+            val ranged = Request.Builder()
+                .url(url)
+                .header("Range", "bytes=0-0")
+                .build()
+            client.newCall(ranged).execute().use { response ->
+                val range = response.header("Content-Range") ?: return@withContext null
+                // «bytes 0-0/12345678» -> 12345678
+                val total = range.substringAfterLast('/', "").toLongOrNull()
+                if (total != null && total > 0) total else null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /**
