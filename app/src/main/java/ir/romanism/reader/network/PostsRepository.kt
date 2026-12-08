@@ -11,6 +11,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -34,6 +35,9 @@ data class ReleaseInfo(
     val versionCode: Int,
     val versionName: String,
     val apkUrl: String,
+    // حجم فایل APK به بایت (از ریلیز)؛ برای اینکه بفهمیم فایل دانلودشده
+    // کامل است یا نه. صفر یعنی نامشخص.
+    val apkSize: Long = 0L,
 )
 
 /** ریلیزهای عمومی گیت‌هاب؛ نسخه‌ی تازه از اینجا خوانده می‌شود. */
@@ -250,12 +254,14 @@ object PostsRepository {
                     ?: return@withContext null
                 val assets = json.optJSONArray("assets") ?: return@withContext null
                 var apkUrl: String? = null
+                var apkSize = 0L
                 for (i in 0 until assets.length()) {
                     val asset = assets.optJSONObject(i) ?: continue
                     val name = asset.optString("name", "")
                     val url = asset.optString("browser_download_url", "")
                     if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) {
                         apkUrl = url
+                        apkSize = asset.optLong("size", 0)
                         break
                     }
                 }
@@ -267,6 +273,7 @@ object PostsRepository {
                     versionCode = versionCode,
                     versionName = versionName,
                     apkUrl = apkUrl,
+                    apkSize = apkSize,
                 )
             }
         } catch (_: Exception) {
@@ -275,59 +282,111 @@ object PostsRepository {
     }
 
     /**
-     * دانلود APK آپدیت با همان روش استریم دانلود PDF: تکه‌تکه خوانده و
-     * نوشته می‌شود و درصد واقعی (۰ تا ۱، یا null وقتی حجم نامشخص است)
-     * گزارش می‌شود. فایل ناقص با پسوند .part می‌ماند تا نصب نشود.
+     * دانلود APK آپدیت با همان روش استریم دانلود PDF، ولی قابل ادامه:
+     * - تایم‌اوت کل تماس (callTimeout) روی کلاینت مشترک ۲۵ ثانیه است؛
+     *   دانلود ۵۶ مگابایتی از ایران بیشتر از این طول می‌کشد و وسط راه
+     *   قطع می‌شد. اینجا کلاینت جدا با تایم‌اوت بلند ساخته می‌شود.
+     * - اگر فایل نیمه‌کاره (.part) هست، با هدر Range از همان‌جا ادامه
+     *   می‌دهد؛ دانلود از اول شروع نمی‌شود. تا ۳ بار تلاش می‌کند.
+     * - فایل ناقص با پسوند .part می‌ماند تا نصب نشود.
      */
     suspend fun downloadApk(
         url: String,
         destPath: String,
+        expectedTotal: Long? = null,
         onProgress: (downloaded: Long, total: Long?) -> Unit = { _, _ -> }
     ): String =
         withContext(Dispatchers.IO) {
-            val request = Request.Builder().url(url).build()
+            val downloadClient = client.newBuilder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(120, TimeUnit.SECONDS)
+                .callTimeout(10, TimeUnit.MINUTES)
+                .build()
 
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    throw Exception("خطا در دانلود آپدیت: ${response.code}")
-                }
+            val destination = File(destPath)
+            destination.parentFile?.mkdirs()
+            val temporary = File(destination.parentFile, "${destination.name}.part")
 
-                val body = response.body ?: throw Exception("فایل خالی است")
-                val total = body.contentLength().takeIf { it > 0 }
-
-                val destination = File(destPath)
-                destination.parentFile?.mkdirs()
-
-                val temporary = File(destination.parentFile, "${destination.name}.part")
-                var downloaded = 0L
-                var lastReport = 0L
-
-                body.byteStream().use { input ->
-                    temporary.outputStream().use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        var read: Int
-                        while (input.read(buffer).also { read = it } != -1) {
-                            output.write(buffer, 0, read)
-                            downloaded += read
-                            val now = System.currentTimeMillis()
-                            if (now - lastReport >= 120 ||
-                                (total != null && downloaded >= total)
-                            ) {
-                                onProgress(downloaded, total)
-                                lastReport = now
-                            }
-                        }
+            // اگر فایل نیمه‌کاره دقیقاً کامل است، فقط جابه‌جا می‌شود.
+            var already = if (temporary.exists()) temporary.length() else 0L
+            if (expectedTotal != null && expectedTotal > 0) {
+                if (already == expectedTotal) {
+                    if (destination.exists()) destination.delete()
+                    if (!temporary.renameTo(destination)) {
+                        temporary.copyTo(destination, overwrite = true)
+                        temporary.delete()
                     }
+                    onProgress(already, expectedTotal)
+                    return@withContext destPath
                 }
-                onProgress(downloaded, total)
-
-                if (destination.exists()) destination.delete()
-                if (!temporary.renameTo(destination)) {
-                    temporary.copyTo(destination, overwrite = true)
+                if (already > expectedTotal) {
                     temporary.delete()
+                    already = 0L
                 }
             }
 
-            destPath
+            var lastError: Exception? = null
+            var attempt = 0
+            while (attempt < 3) {
+                attempt++
+                // هر تلاش از جایی که فایل نیمه‌کاره مانده ادامه می‌دهد.
+                val resumeFrom = if (temporary.exists()) temporary.length() else 0L
+                val requestBuilder = Request.Builder().url(url)
+                if (resumeFrom > 0) {
+                    requestBuilder.header("Range", "bytes=$resumeFrom-")
+                }
+                try {
+                    downloadClient.newCall(requestBuilder.build()).execute().use { response ->
+                        if (response.code == 416) {
+                            // بازه نامعتبر؛ فایل نیمه‌کاره خراب است.
+                            temporary.delete()
+                        } else {
+                            if (!response.isSuccessful) {
+                                throw Exception("خطا در دانلود آپدیت: ${response.code}")
+                            }
+                            val resumed = response.code == 206
+                            if (!resumed && temporary.exists()) temporary.delete()
+                            val body = response.body ?: throw Exception("فایل خالی است")
+                            // در 206 حجم باقی‌مانده است؛ در 200 حجم کامل.
+                            val total = body.contentLength().takeIf { it > 0 }?.let {
+                                if (resumed) it + resumeFrom else it
+                            } ?: expectedTotal
+                            var downloaded = if (resumed) resumeFrom else 0L
+                            var lastReport = 0L
+
+                            body.byteStream().use { input ->
+                                FileOutputStream(temporary, resumed).use { output ->
+                                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                                    var read: Int
+                                    while (input.read(buffer).also { read = it } != -1) {
+                                        output.write(buffer, 0, read)
+                                        downloaded += read
+                                        val now = System.currentTimeMillis()
+                                        if (now - lastReport >= 120 ||
+                                            (total != null && downloaded >= total)
+                                        ) {
+                                            onProgress(downloaded, total)
+                                            lastReport = now
+                                        }
+                                    }
+                                }
+                            }
+                            onProgress(downloaded, total)
+
+                            if (destination.exists()) destination.delete()
+                            if (!temporary.renameTo(destination)) {
+                                temporary.copyTo(destination, overwrite = true)
+                                temporary.delete()
+                            }
+                            return@withContext destPath
+                        }
+                    }
+                } catch (e: Exception) {
+                    // خطای شبکه/تایم‌اوت: فایل نیمه‌کاره می‌ماند تا تلاش
+                    // بعدی (یا دفعه‌ی بعد که کاربر بزند) ادامه بدهد.
+                    lastError = e
+                }
+            }
+            throw lastError ?: Exception("دانلود آپدیت ناموفق بود")
         }
 }
