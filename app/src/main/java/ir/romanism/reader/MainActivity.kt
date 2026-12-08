@@ -98,6 +98,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -476,6 +478,14 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     var updateDownloading by remember { mutableStateOf(false) }
     var updateDownloadProgress by remember { mutableStateOf<Float?>(null) }
 
+    // پنجره‌ی رمان‌ها (مثل بازی‌های سنگین): همه‌ی رمان‌ها از اول در گرید
+    // نیستند؛ اول ۶۰ رمان هست و با اسکرول به انتهای پنجره، ۶۰ تای بعدی
+    // اضافه می‌شوند. LazyVerticalGrid خودش هم فقط آیتم‌های دیده‌شده را
+    // می‌سازد؛ این صفحه‌بندی جلوی ساختن یک‌باره‌ی کل فهرست را می‌گیرد و
+    // فِلینگ تند هم با آن می‌سازد، چون فِلینگ ما وقتی یک فریم نتواند
+    // اسکرول را مصرف کند لغو نمی‌شود.
+    var novelLimit by remember { mutableStateOf(60) }
+
     // فِلینگ با اصطکاک کم و بدون قطع زودهنگام: مثل تلگرام، بعد از رها کردن
     // انگشت هم لیست با مومنتوم به حرکتش ادامه می‌دهد. رفتار پیش‌فرض وقتی
     // یک فریم نتواند اسکرول را مصرف کند فِلینگ را لغو می‌کند؛ اینجا لغو
@@ -649,6 +659,30 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
             val text = "${post.fileName} ${post.description}".lowercase()
             (q.isEmpty() || text.contains(q)) &&
                 (tag == null || text.contains(tag))
+        }
+    }
+
+    // رمان‌هایی که الان در گرید هستند: فقط پنجره‌ی فعلی، نه کل فهرست.
+    val visibleNovels = remember(filtered, novelLimit) {
+        filtered.take(novelLimit)
+    }
+
+    // با عوض شدن جستجو یا برچسب، پنجره از اول شروع می‌شود و لیست به بالا برمی‌گردد.
+    // (تازه‌شدن فهرست با بازگشت به برنامه پنجره را صفر نمی‌کند تا اسکرول نپرد.)
+    LaunchedEffect(query, activeTag) {
+        novelLimit = 60
+        gridState.scrollToItem(0)
+    }
+
+    // وقتی کاربر به انتهای پنجره‌ی فعلی نزدیک می‌شود، ۶۰ رمان بعدی
+    // به گرید اضافه می‌شوند؛ مثل بازی که فقط سمتی را می‌سازد که دیده می‌شود.
+    LaunchedEffect(gridState) {
+        snapshotFlow {
+            gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+        }.collect { lastVisible ->
+            if (lastVisible != null && lastVisible >= novelLimit - 12 && novelLimit < filtered.size) {
+                novelLimit = minOf(novelLimit + 60, filtered.size)
+            }
         }
     }
 
@@ -898,10 +932,10 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                         // نیست؛ یکی در میان جمله‌ی دوم را نشان می‌دهند.
                         var cursor = 0
                         var bannerCount = 0
-                        while (cursor < filtered.size) {
+                        while (cursor < visibleNovels.size) {
                             val chunkSize = if (cursor == 0) 6 else 30
-                            val end = minOf(cursor + chunkSize, filtered.size)
-                            val chunk = filtered.subList(cursor, end)
+                            val end = minOf(cursor + chunkSize, visibleNovels.size)
+                            val chunk = visibleNovels.subList(cursor, end)
                             items(
                                 items = chunk,
                                 key = { "${it.fileName}|${it.fileUrl}" },
@@ -918,7 +952,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                                 )
                             }
                             cursor = end
-                            if (banner != null && !bannerDismissed && cursor < filtered.size) {
+                            if (banner != null && !bannerDismissed && cursor < visibleNovels.size) {
                                 val alternate = bannerCount % 2 == 1
                                 item(span = { GridItemSpan(2) }) {
                                     CampaignBanner(
@@ -938,6 +972,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                     val scrollbarWidth = 20.dp
                     FastScroller(
                         state = gridState,
+                        totalItems = filtered.size,
                         trackHeightDp = maxHeight,
                         modifier = Modifier
                             .offset {
@@ -1122,6 +1157,7 @@ private fun SearchField(
 @Composable
 private fun FastScroller(
     state: LazyGridState,
+    totalItems: Int,
     trackHeightDp: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -1130,7 +1166,8 @@ private fun FastScroller(
 
     val layoutInfo = state.layoutInfo
     val visibleItems = layoutInfo.visibleItemsInfo
-    val totalItems = layoutInfo.totalItemsCount
+    // تعداد کل رمان‌ها از فهرست کامل می‌آید، نه از پنجره‌ی فعلی گرید؛
+    // وگرنه با بزرگ‌شدن پنجره نوار و انگشتش می‌پریدند.
     val viewportHeight = layoutInfo.viewportSize.height
 
     // میانگین ارتفاع هر ردیف؛ کارت‌ها هم‌اندازه‌اند، پس تخمین پایدار است.
