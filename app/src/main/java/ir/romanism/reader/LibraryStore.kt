@@ -17,6 +17,7 @@ object LibraryStore {
 
     private const val PREFS = "romanism_library"
     private const val KEY_FAVORITES = "favorites"
+    private const val KEY_READ = "read"
     private const val KEY_PROGRESS_PREFIX = "progress_"
     private const val KEY_KNOWN_POSTS = "known_posts"
     private const val KEY_LAST_REMINDER_DAY = "last_unfinished_reminder_day"
@@ -43,6 +44,33 @@ object LibraryStore {
         val current = getFavorites(context).toMutableSet()
         if (favorite) current.add(fileUrl) else current.remove(fileUrl)
         prefs(context).edit().putStringSet(KEY_FAVORITES, current).apply()
+    }
+
+    // ---------- خوانده شده‌ها ----------
+
+    fun getRead(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_READ, emptySet()) ?: emptySet()
+
+    fun isRead(context: Context, fileUrl: String): Boolean =
+        getRead(context).contains(fileUrl)
+
+    fun setRead(context: Context, fileUrl: String, read: Boolean) {
+        val current = getRead(context).toMutableSet()
+        if (read) current.add(fileUrl) else current.remove(fileUrl)
+        prefs(context).edit().putStringSet(KEY_READ, current).apply()
+    }
+
+    /**
+     * رمان را خوانده‌شده می‌کند و پیشرفت نیمه‌خوانده‌اش را پاک می‌کند تا
+     * از بخش نیمه‌خوانده‌ها برود و فقط در خوانده‌شده‌ها بماند.
+     */
+    fun markAsRead(context: Context, fileUrl: String) {
+        setRead(context, fileUrl, true)
+        clearProgress(context, fileUrl)
+    }
+
+    fun unmarkAsRead(context: Context, fileUrl: String) {
+        setRead(context, fileUrl, false)
     }
 
     // ---------- پیشرفت مطالعه ----------
