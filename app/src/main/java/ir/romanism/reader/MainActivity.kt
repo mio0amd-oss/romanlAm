@@ -144,6 +144,7 @@ import ir.romanism.reader.pdf.PdfFileUtils
 import ir.romanism.reader.pdf.PdfViewerActivity
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.io.File
@@ -743,7 +744,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
         downloadAllDone = 0
         try {
             for (post in pending) {
-                ensureActive()
+                currentCoroutineContext().ensureActive()
                 if (findExistingLocalFile(context, post) == null) {
                     val dest = localFileFor(context, post)
                     PostsRepository.downloadPdf(post.fileUrl, dest.absolutePath) { downloaded, total ->
