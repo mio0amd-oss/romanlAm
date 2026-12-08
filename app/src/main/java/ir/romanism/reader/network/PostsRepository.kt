@@ -29,6 +29,17 @@ data class BannerConfig(
     val title: String,
 )
 
+/** تازه‌ترین ریلیز گیت‌هاب؛ تگ «v{versionCode}» است (مثلاً v18). */
+data class ReleaseInfo(
+    val versionCode: Int,
+    val versionName: String,
+    val apkUrl: String,
+)
+
+/** ریلیزهای عمومی گیت‌هاب؛ نسخه‌ی تازه از اینجا خوانده می‌شود. */
+private const val GITHUB_LATEST_RELEASE_URL =
+    "https://api.github.com/repos/mio0amd-oss/romanlAm/releases/latest"
+
 /**
  * منبع فهرست رمان‌ها:
  * ۱) آدرس خود سایت romanism.ir (اگر posts.json را روی دامنه‌ی خودش بگذارد)
@@ -220,4 +231,103 @@ object PostsRepository {
             null
         }
     }
+
+    /**
+     * تازه‌ترین ریلیز گیت‌هاب را می‌خواند؛ null یعنی هنوز ریلیزی نیست یا
+     * دریافت نشد (مثلاً اینترنت نیست یا گیت‌هاب در دسترس نیست).
+     */
+    suspend fun fetchLatestRelease(): ReleaseInfo? = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url(GITHUB_LATEST_RELEASE_URL)
+                .header("Accept", "application/vnd.github+json")
+                .build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val json = JSONObject(response.body?.string() ?: return@withContext null)
+                val tag = json.optString("tag_name", "")
+                val versionCode = tag.removePrefix("v").trim().toIntOrNull()
+                    ?: return@withContext null
+                val assets = json.optJSONArray("assets") ?: return@withContext null
+                var apkUrl: String? = null
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    val name = asset.optString("name", "")
+                    val url = asset.optString("browser_download_url", "")
+                    if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) {
+                        apkUrl = url
+                        break
+                    }
+                }
+                if (apkUrl.isNullOrBlank()) return@withContext null
+                val versionName = json.optString("name", "")
+                    .removePrefix("RomanismReader").trim()
+                    .ifBlank { tag.removePrefix("v") }
+                ReleaseInfo(
+                    versionCode = versionCode,
+                    versionName = versionName,
+                    apkUrl = apkUrl,
+                )
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * دانلود APK آپدیت با همان روش استریم دانلود PDF: تکه‌تکه خوانده و
+     * نوشته می‌شود و درصد واقعی (۰ تا ۱، یا null وقتی حجم نامشخص است)
+     * گزارش می‌شود. فایل ناقص با پسوند .part می‌ماند تا نصب نشود.
+     */
+    suspend fun downloadApk(
+        url: String,
+        destPath: String,
+        onProgress: (downloaded: Long, total: Long?) -> Unit = { _, _ -> }
+    ): String =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder().url(url).build()
+
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw Exception("خطا در دانلود آپدیت: ${response.code}")
+                }
+
+                val body = response.body ?: throw Exception("فایل خالی است")
+                val total = body.contentLength().takeIf { it > 0 }
+
+                val destination = File(destPath)
+                destination.parentFile?.mkdirs()
+
+                val temporary = File(destination.parentFile, "${destination.name}.part")
+                var downloaded = 0L
+                var lastReport = 0L
+
+                body.byteStream().use { input ->
+                    temporary.outputStream().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var read: Int
+                        while (input.read(buffer).also { read = it } != -1) {
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastReport >= 120 ||
+                                (total != null && downloaded >= total)
+                            ) {
+                                onProgress(downloaded, total)
+                                lastReport = now
+                            }
+                        }
+                    }
+                }
+                onProgress(downloaded, total)
+
+                if (destination.exists()) destination.delete()
+                if (!temporary.renameTo(destination)) {
+                    temporary.copyTo(destination, overwrite = true)
+                    temporary.delete()
+                }
+            }
+
+            destPath
+        }
 }
