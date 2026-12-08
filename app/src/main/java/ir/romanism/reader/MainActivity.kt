@@ -63,9 +63,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -373,6 +375,14 @@ enum class SortMode(val label: String) {
     NAME("نام (الفبا)"),
 }
 
+/** بخش‌های کتابخانه‌ی شخصی: همه، نشان‌شده‌ها، دانلود شده‌ها، نیمه‌خوانده‌ها. */
+enum class LibraryFilter(val label: String) {
+    ALL("همه"),
+    FAVORITES("نشان‌شده‌ها"),
+    DOWNLOADED("دانلود شده‌ها"),
+    UNFINISHED("نیمه‌خوانده‌ها"),
+}
+
 fun installedVersionCode(context: Context): Int {
     return try {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -542,10 +552,11 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     // فهرست خالی است دیده می‌شود و خطای دانلود دیده نمی‌شد.
     var updateError by remember { mutableStateOf<String?>(null) }
 
-    // کتابخانه‌ی شخصی: نشان‌شده‌ها، مرتب‌سازی و فقط نشان‌شده‌ها.
+    // کتابخانه‌ی شخصی: نشان‌شده‌ها، مرتب‌سازی و بخش فعال (همه /
+    // نشان‌شده‌ها / دانلود شده‌ها / نیمه‌خوانده‌ها).
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
     var sortMode by remember { mutableStateOf(SortMode.DEFAULT) }
-    var showFavoritesOnly by remember { mutableStateOf(false) }
+    var libraryFilter by remember { mutableStateOf(LibraryFilter.ALL) }
     // پیشرفت مطالعه‌ی هر رمان (صفحه‌ای که خواندن آنجا مانده)؛ با هر
     // بار بازگشت به برنامه تازه می‌شود.
     var readingProgress by remember {
@@ -797,7 +808,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
         }
     }
 
-    val filtered = remember(allPosts, query, activeTag, showFavoritesOnly, favorites, sortMode) {
+    val filtered = remember(allPosts, query, activeTag, libraryFilter, favorites, downloadedUrls, readingProgress, sortMode) {
         val q = query.trim().lowercase()
         val tag = activeTag?.lowercase()
 
@@ -805,7 +816,12 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
             val text = "${post.fileName} ${post.description}".lowercase()
             (q.isEmpty() || text.contains(q)) &&
                 (tag == null || text.contains(tag)) &&
-                (!showFavoritesOnly || post.fileUrl in favorites)
+                when (libraryFilter) {
+                    LibraryFilter.FAVORITES -> post.fileUrl in favorites
+                    LibraryFilter.DOWNLOADED -> post.fileUrl in downloadedUrls
+                    LibraryFilter.UNFINISHED -> (readingProgress[post.fileUrl]?.page ?: 0) > 0
+                    LibraryFilter.ALL -> true
+                }
         }
         // مرتب‌سازی: پیش‌فرض همان ترتیب فهرست است (تازه‌ترین اول، چون
         // فهرست برعکس شده). کد رمان هرچه بزرگ‌تر، تازه‌تر است.
@@ -822,10 +838,10 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
         filtered.take(novelLimit)
     }
 
-    // با عوض شدن جستجو، برچسب یا فقط نشان‌شده‌ها، پنجره از اول شروع
+    // با عوض شدن جستجو، برچسب یا بخش کتابخانه، پنجره از اول شروع
     // می‌شود و لیست به بالا برمی‌گردد.
     // (تازه‌شدن فهرست با بازگشت به برنامه پنجره را صفر نمی‌کند تا اسکرول نپرد.)
-    LaunchedEffect(query, activeTag, showFavoritesOnly) {
+    LaunchedEffect(query, activeTag, libraryFilter) {
         novelLimit = 60
         gridState.scrollToItem(0)
     }
@@ -1022,6 +1038,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                     onQueryChange = {
                         query = it
                         activeTag = null
+                        libraryFilter = LibraryFilter.ALL
                     }
                 )
 
@@ -1042,46 +1059,57 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // چیپ «نشان‌شده‌ها»: فقط رمان‌هایی که قلب زده‌ای.
+                    // چیپ‌های بخش‌های کتابخانه: نشان‌شده‌ها، دانلود شده‌ها،
+                    // نیمه‌خوانده‌ها. زدن دوباره‌ی چیپ فعال، بخش را برمی‌دارد.
                     item {
-                        FilterChip(
-                            selected = showFavoritesOnly,
+                        LibraryFilterChip(
+                            filter = LibraryFilter.FAVORITES,
+                            selected = libraryFilter == LibraryFilter.FAVORITES,
                             onClick = {
-                                showFavoritesOnly = !showFavoritesOnly
-                                if (showFavoritesOnly) {
-                                    activeTag = null
-                                    query = ""
+                                libraryFilter = if (libraryFilter == LibraryFilter.FAVORITES) {
+                                    LibraryFilter.ALL
+                                } else {
+                                    LibraryFilter.FAVORITES
                                 }
-                            },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = if (showFavoritesOnly) {
-                                            Icons.Filled.Favorite
-                                        } else {
-                                            Icons.Outlined.Favorite
-                                        },
-                                        contentDescription = null,
-                                        tint = if (showFavoritesOnly) Color.White else RoseMain,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("نشان‌شده‌ها")
+                                activeTag = null
+                                query = ""
+                            }
+                        )
+                    }
+                    item {
+                        LibraryFilterChip(
+                            filter = LibraryFilter.DOWNLOADED,
+                            selected = libraryFilter == LibraryFilter.DOWNLOADED,
+                            onClick = {
+                                libraryFilter = if (libraryFilter == LibraryFilter.DOWNLOADED) {
+                                    LibraryFilter.ALL
+                                } else {
+                                    LibraryFilter.DOWNLOADED
                                 }
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = PlumSurfaceHigh,
-                                selectedContainerColor = RoseMain,
-                                labelColor = InkSoft,
-                                selectedLabelColor = Color.White
-                            )
+                                activeTag = null
+                                query = ""
+                            }
+                        )
+                    }
+                    item {
+                        LibraryFilterChip(
+                            filter = LibraryFilter.UNFINISHED,
+                            selected = libraryFilter == LibraryFilter.UNFINISHED,
+                            onClick = {
+                                libraryFilter = if (libraryFilter == LibraryFilter.UNFINISHED) {
+                                    LibraryFilter.ALL
+                                } else {
+                                    LibraryFilter.UNFINISHED
+                                }
+                                activeTag = null
+                                query = ""
+                            }
                         )
                     }
                     items(BookTags.size) { index ->
                         val tag = BookTags[index]
                         val isAll = tag == "همه"
-                        val selected = if (isAll) activeTag == null && query.isBlank() && !showFavoritesOnly else activeTag == tag
+                        val selected = if (isAll) activeTag == null && query.isBlank() && libraryFilter == LibraryFilter.ALL else activeTag == tag
                         FilterChip(
                             selected = selected,
                             onClick = {
@@ -1091,7 +1119,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                                     activeTag = if (activeTag == tag) null else tag
                                     query = ""
                                 }
-                                showFavoritesOnly = false
+                                libraryFilter = LibraryFilter.ALL
                             },
                             label = { Text(tag) },
                             shape = RoundedCornerShape(14.dp),
@@ -1117,7 +1145,9 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                 ) {
                     Text(
                         text = when {
-                            showFavoritesOnly -> "نشان‌شده‌ها: ${formatCount(filtered.size)}"
+                            libraryFilter == LibraryFilter.FAVORITES -> "نشان‌شده‌ها: ${formatCount(filtered.size)}"
+                            libraryFilter == LibraryFilter.DOWNLOADED -> "دانلود شده‌ها: ${formatCount(filtered.size)}"
+                            libraryFilter == LibraryFilter.UNFINISHED -> "نیمه‌خوانده‌ها: ${formatCount(filtered.size)}"
                             query.isBlank() && activeTag == null -> "مجموع: ${formatCount(allPosts.size)}"
                             else -> "نتیجه جستجو: ${formatCount(filtered.size)}"
                         },
@@ -1226,13 +1256,26 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                         onAction = { scope.launch { load() } }
                     )
 
-                    filtered.isEmpty() -> MessageState(
-                        icon = Icons.Outlined.SearchOff,
-                        title = "رمانی پیدا نشد",
-                        message = "واژه‌ی دیگری را امتحان کن یا برچسب را بردار.",
-                        actionText = null,
-                        onAction = null
-                    )
+                    filtered.isEmpty() -> {
+                        // پیام خالی بودن بخش‌های کتابخانه با جستجوی خالی فرق می‌کند.
+                        val (emptyTitle, emptyMessage) = when (libraryFilter) {
+                            LibraryFilter.FAVORITES -> "هنوز رمانی را نشان نکرده‌ای" to
+                                "با زدن قلب روی کارت هر رمان، آن را اینجا ذخیره کن."
+                            LibraryFilter.DOWNLOADED -> "هنوز رمانی دانلود نکرده‌ای" to
+                                "با زدن «مطالعه» روی هر رمان فایلش دانلود می‌شود؛ یا «دانلود همه» را بزن."
+                            LibraryFilter.UNFINISHED -> "رمان نیمه‌خوانده‌ای نداری" to
+                                "وقتی رمانی را تا نصفه بخوانی، اینجا می‌آید تا ادامه‌اش بدهی."
+                            LibraryFilter.ALL -> "رمانی پیدا نشد" to
+                                "واژه‌ی دیگری را امتحان کن یا برچسب را بردار."
+                        }
+                        MessageState(
+                            icon = Icons.Outlined.SearchOff,
+                            title = emptyTitle,
+                            message = emptyMessage,
+                            actionText = null,
+                            onAction = null
+                        )
+                    }
 
                     else -> BoxWithConstraints(
                         modifier = Modifier.fillMaxSize()
@@ -1453,6 +1496,43 @@ private fun ReaderHeader(
             }
         }
     }
+}
+
+@Composable
+private fun LibraryFilterChip(
+    filter: LibraryFilter,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val icon = when (filter) {
+        LibraryFilter.FAVORITES -> if (selected) Icons.Filled.Favorite else Icons.Outlined.Favorite
+        LibraryFilter.DOWNLOADED -> Icons.Outlined.Download
+        LibraryFilter.UNFINISHED -> Icons.Outlined.Bookmark
+        LibraryFilter.ALL -> Icons.Outlined.MenuBook
+    }
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (selected) Color.White else RoseMain,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(filter.label)
+            }
+        },
+        shape = RoundedCornerShape(14.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = PlumSurfaceHigh,
+            selectedContainerColor = RoseMain,
+            labelColor = InkSoft,
+            selectedLabelColor = Color.White
+        )
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
