@@ -98,8 +98,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -679,18 +677,6 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
         gridState.scrollToItem(0)
     }
 
-    // وقتی کاربر به انتهای پنجره‌ی فعلی نزدیک می‌شود، ۶۰ رمان بعدی
-    // به گرید اضافه می‌شوند؛ مثل بازی که فقط سمتی را می‌سازد که دیده می‌شود.
-    LaunchedEffect(gridState) {
-        snapshotFlow {
-            gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
-        }.collect { lastVisible ->
-            if (lastVisible != null && lastVisible >= novelLimit - 12 && novelLimit < filtered.size) {
-                novelLimit = minOf(novelLimit + 60, filtered.size)
-            }
-        }
-    }
-
     selectedPost?.let { post ->
         PostDetailsSheet(
             post = post,
@@ -963,6 +949,20 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                                 key = { "${it.fileName}|${it.fileUrl}" },
                                 contentType = { "book" }
                             ) { post ->
+                                // وقتی آخرین رمان پنجره‌ی فعلی ساخته می‌شود،
+                                // ۶۰ رمان بعدی به گرید اضافه می‌شوند. Lazy فقط
+                                // آیتم‌های دیده‌شده را می‌سازد، پس این دقیقاً
+                                // وقتی اتفاق می‌افتد که کاربر به انتهای پنجره
+                                // رسیده؛ مثل بازی که فقط سمتی را می‌سازد که دیده می‌شود.
+                                // (قبلاً با snapshotFlow روی layoutInfo بود که
+                                // به انتها نمی‌رسید و لیست روی ۶۰ تا گیر می‌کرد.)
+                                if (post == visibleNovels.lastOrNull()) {
+                                    LaunchedEffect(post) {
+                                        if (novelLimit < filtered.size) {
+                                            novelLimit = minOf(novelLimit + 60, filtered.size)
+                                        }
+                                    }
+                                }
                                 BookCard(
                                     post = post,
                                     isDownloading = downloadingUrl == post.fileUrl,
