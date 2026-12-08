@@ -64,6 +64,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
@@ -375,12 +376,13 @@ enum class SortMode(val label: String) {
     NAME("نام (الفبا)"),
 }
 
-/** بخش‌های کتابخانه‌ی شخصی: همه، نشان‌شده‌ها، دانلود شده‌ها، نیمه‌خوانده‌ها. */
+/** بخش‌های کتابخانه‌ی شخصی: همه، نشان‌شده‌ها، دانلود شده‌ها، نیمه‌خوانده‌ها، خوانده‌شده‌ها. */
 enum class LibraryFilter(val label: String) {
     ALL("همه"),
     FAVORITES("نشان‌شده‌ها"),
     DOWNLOADED("دانلود شده‌ها"),
     UNFINISHED("نیمه‌خوانده‌ها"),
+    READ("خوانده شده‌ها"),
 }
 
 fun installedVersionCode(context: Context): Int {
@@ -552,9 +554,9 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     // فهرست خالی است دیده می‌شود و خطای دانلود دیده نمی‌شد.
     var updateError by remember { mutableStateOf<String?>(null) }
 
-    // کتابخانه‌ی شخصی: نشان‌شده‌ها، مرتب‌سازی و بخش فعال (همه /
-    // نشان‌شده‌ها / دانلود شده‌ها / نیمه‌خوانده‌ها).
+    // کتابخانه‌ی شخصی: نشان‌شده‌ها، خوانده‌شده‌ها، مرتب‌سازی و بخش فعال.
     var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var readUrls by remember { mutableStateOf<Set<String>>(emptySet()) }
     var sortMode by remember { mutableStateOf(SortMode.DEFAULT) }
     var libraryFilter by remember { mutableStateOf(LibraryFilter.ALL) }
     // پیشرفت مطالعه‌ی هر رمان (صفحه‌ای که خواندن آنجا مانده)؛ با هر
@@ -789,9 +791,10 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
             refreshing = false
         }
 
-        // کتابخانه‌ی شخصی را تازه می‌کنیم: نشان‌شده‌ها و پیشرفت مطالعه
-        // ممکن است موقع خواندن عوض شده باشند.
+        // کتابخانه‌ی شخصی را تازه می‌کنیم: نشان‌شده‌ها، خوانده‌شده‌ها و
+        // پیشرفت مطالعه ممکن است موقع خواندن عوض شده باشند.
         favorites = LibraryStore.getFavorites(context)
+        readUrls = LibraryStore.getRead(context)
         readingProgress = LibraryStore.getAllProgress(context)
         // فهرست رمان‌های شناخته‌شده را هم به‌روز می‌کنیم تا ورکر خبر
         // رمان جدید فقط وقتی رمانی آمده که برنامه از آن موقع باز نشده
@@ -808,7 +811,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
         }
     }
 
-    val filtered = remember(allPosts, query, activeTag, libraryFilter, favorites, downloadedUrls, readingProgress, sortMode) {
+    val filtered = remember(allPosts, query, activeTag, libraryFilter, favorites, downloadedUrls, readingProgress, readUrls, sortMode) {
         val q = query.trim().lowercase()
         val tag = activeTag?.lowercase()
 
@@ -820,6 +823,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                     LibraryFilter.FAVORITES -> post.fileUrl in favorites
                     LibraryFilter.DOWNLOADED -> post.fileUrl in downloadedUrls
                     LibraryFilter.UNFINISHED -> (readingProgress[post.fileUrl]?.page ?: 0) > 0
+                    LibraryFilter.READ -> post.fileUrl in readUrls
                     LibraryFilter.ALL -> true
                 }
         }
@@ -876,6 +880,17 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
             onClearProgress = {
                 LibraryStore.clearProgress(context, post.fileUrl)
                 readingProgress = readingProgress - post.fileUrl
+            },
+            isRead = post.fileUrl in readUrls,
+            onToggleRead = {
+                if (post.fileUrl in readUrls) {
+                    LibraryStore.unmarkAsRead(context, post.fileUrl)
+                    readUrls = readUrls - post.fileUrl
+                } else {
+                    LibraryStore.markAsRead(context, post.fileUrl)
+                    readUrls = readUrls + post.fileUrl
+                    readingProgress = readingProgress - post.fileUrl
+                }
             },
             onShare = { sharePost(context, post) },
             onDismiss = { selectedPost = null },
@@ -1106,6 +1121,21 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                             }
                         )
                     }
+                    item {
+                        LibraryFilterChip(
+                            filter = LibraryFilter.READ,
+                            selected = libraryFilter == LibraryFilter.READ,
+                            onClick = {
+                                libraryFilter = if (libraryFilter == LibraryFilter.READ) {
+                                    LibraryFilter.ALL
+                                } else {
+                                    LibraryFilter.READ
+                                }
+                                activeTag = null
+                                query = ""
+                            }
+                        )
+                    }
                     items(BookTags.size) { index ->
                         val tag = BookTags[index]
                         val isAll = tag == "همه"
@@ -1148,6 +1178,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                             libraryFilter == LibraryFilter.FAVORITES -> "نشان‌شده‌ها: ${formatCount(filtered.size)}"
                             libraryFilter == LibraryFilter.DOWNLOADED -> "دانلود شده‌ها: ${formatCount(filtered.size)}"
                             libraryFilter == LibraryFilter.UNFINISHED -> "نیمه‌خوانده‌ها: ${formatCount(filtered.size)}"
+                            libraryFilter == LibraryFilter.READ -> "خوانده شده‌ها: ${formatCount(filtered.size)}"
                             query.isBlank() && activeTag == null -> "مجموع: ${formatCount(allPosts.size)}"
                             else -> "نتیجه جستجو: ${formatCount(filtered.size)}"
                         },
@@ -1265,6 +1296,8 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                                 "با زدن «مطالعه» روی هر رمان فایلش دانلود می‌شود؛ یا «دانلود همه» را بزن."
                             LibraryFilter.UNFINISHED -> "رمان نیمه‌خوانده‌ای نداری" to
                                 "وقتی رمانی را تا نصفه بخوانی، اینجا می‌آید تا ادامه‌اش بدهی."
+                            LibraryFilter.READ -> "هنوز رمانی را خوانده‌شده نکرده‌ای" to
+                                "رمان نیمه‌خوانده را با تیک ✓ به اینجا بفرست."
                             LibraryFilter.ALL -> "رمانی پیدا نشد" to
                                 "واژه‌ی دیگری را امتحان کن یا برچسب را بردار."
                         }
@@ -1333,6 +1366,17 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                                     },
                                     isDownloaded = post.fileUrl in downloadedUrls,
                                     progress = readingProgress[post.fileUrl],
+                                    isRead = post.fileUrl in readUrls,
+                                    onToggleRead = {
+                                        if (post.fileUrl in readUrls) {
+                                            LibraryStore.unmarkAsRead(context, post.fileUrl)
+                                            readUrls = readUrls - post.fileUrl
+                                        } else {
+                                            LibraryStore.markAsRead(context, post.fileUrl)
+                                            readUrls = readUrls + post.fileUrl
+                                            readingProgress = readingProgress - post.fileUrl
+                                        }
+                                    },
                                     onShowSummary = { selectedPost = post },
                                     onOpen = {
                                         scope.launch { openPost(post) }
@@ -1508,6 +1552,7 @@ private fun LibraryFilterChip(
         LibraryFilter.FAVORITES -> if (selected) Icons.Filled.Favorite else Icons.Outlined.Favorite
         LibraryFilter.DOWNLOADED -> Icons.Outlined.Download
         LibraryFilter.UNFINISHED -> Icons.Outlined.Bookmark
+        LibraryFilter.READ -> Icons.Outlined.CheckCircle
         LibraryFilter.ALL -> Icons.Outlined.MenuBook
     }
     FilterChip(
@@ -1718,6 +1763,8 @@ private fun BookCard(
     onToggleFavorite: () -> Unit,
     isDownloaded: Boolean,
     progress: LibraryStore.ReadingProgress?,
+    isRead: Boolean,
+    onToggleRead: () -> Unit,
     onShowSummary: () -> Unit,
     onOpen: () -> Unit,
 ) {
@@ -1786,8 +1833,13 @@ private fun BookCard(
                 )
 
                 // «دانلود شده» و «ادامه از صفحه‌ی…»؛ هرکدام که باشد نشان داده می‌شود.
-                if (isDownloaded || progress != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // تیک خوانده‌شدن هم اینجاست: روی رمان نیمه‌خوانده که بزنی،
+                // به بخش خوانده‌شده‌ها می‌رود؛ روی خوانده‌شده که بزنی برمی‌گردد.
+                if (isDownloaded || progress != null || isRead) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         if (isDownloaded) {
                             Text(
                                 text = "✓ دانلود شده",
@@ -1804,8 +1856,26 @@ private fun BookCard(
                             Text(
                                 text = pageText,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = RoseMain
+                                color = RoseMain,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
+                        }
+                        if (progress != null || isRead) {
+                            IconButton(
+                                onClick = onToggleRead,
+                                modifier = Modifier.size(26.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CheckCircle,
+                                    contentDescription = if (isRead) {
+                                        "حذف از خوانده‌شده‌ها"
+                                    } else {
+                                        "خوانده شده"
+                                    },
+                                    tint = if (isRead) GoldSoft else InkSoft,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -2109,6 +2179,8 @@ private fun PostDetailsSheet(
     onDeleteDownloaded: () -> Unit,
     progress: LibraryStore.ReadingProgress?,
     onClearProgress: () -> Unit,
+    isRead: Boolean,
+    onToggleRead: () -> Unit,
     onShare: () -> Unit,
     onDismiss: () -> Unit,
     onRead: () -> Unit,
@@ -2206,6 +2278,32 @@ private fun PostDetailsSheet(
                     TextButton(onClick = onClearProgress) {
                         Text("پاک کردن پیشرفت", color = InkSoft)
                     }
+                }
+            }
+
+            // تیک خوانده‌شدن: رمان نیمه‌خوانده با یک کلیک به بخش
+            // خوانده‌شده‌ها می‌رود؛ خوانده‌شده با یک کلیک برمی‌گردد.
+            if (progress != null || isRead) {
+                Spacer(Modifier.height(6.dp))
+                TextButton(
+                    onClick = onToggleRead,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        tint = if (isRead) GoldSoft else RoseMain,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (isRead) {
+                            "خوانده شده ✓؛ حذف از خوانده‌شده‌ها"
+                        } else {
+                            "تمام شد ✓؛ بفرست به خوانده‌شده‌ها"
+                        },
+                        color = if (isRead) GoldSoft else RoseMain
+                    )
                 }
             }
 
