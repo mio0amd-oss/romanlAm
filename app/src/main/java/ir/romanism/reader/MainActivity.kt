@@ -770,24 +770,24 @@ fun AppRoot() {
                                 bannerCount++
                             }
                         }
-                        // نوار اسکرول گوشه‌ی راست (فیزیکی): با کشیدنش بالا و
-                        // پایین می‌روی؛ جایگذاری مطلق است تا در چیدمان
-                        // راست‌به‌چپ هم سمت راست بماند.
-                        val scrollbarWidth = 20.dp
-                        FastScroller(
-                            state = gridState,
-                            trackHeightDp = maxHeight,
-                            modifier = Modifier
-                                .offset {
-                                    IntOffset(
-                                        (maxWidth - scrollbarWidth).roundToPx(),
-                                        0
-                                    )
-                                }
-                                .fillMaxHeight()
-                                .width(scrollbarWidth)
-                        )
                     }
+                    // نوار اسکرول گوشه‌ی راست (فیزیکی): با کشیدنش بالا و
+                    // پایین می‌روی؛ جایگذاری مطلق است تا در چیدمان
+                    // راست‌به‌چپ هم سمت راست بماند.
+                    val scrollbarWidth = 20.dp
+                    FastScroller(
+                        state = gridState,
+                        trackHeightDp = maxHeight,
+                        modifier = Modifier
+                            .offset {
+                                IntOffset(
+                                    (maxWidth - scrollbarWidth).roundToPx(),
+                                    0
+                                )
+                            }
+                            .fillMaxHeight()
+                            .width(scrollbarWidth)
+                    )
                     }
                 }
             }
@@ -969,7 +969,9 @@ private fun FastScroller(
 
     val dragState = rememberDraggableState { delta ->
         coroutineScope.launch {
-            state.scrollBy(delta * scrollFactor)
+            // LazyGridState خودش scrollBy ندارد؛ از ScrollableState.scroll
+            // با ScrollScope.scrollBy استفاده می‌کنیم.
+            state.scroll { scrollBy(delta * scrollFactor) }
         }
     }
 
