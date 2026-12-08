@@ -73,6 +73,62 @@ object LibraryStore {
         setRead(context, fileUrl, false)
     }
 
+    // ---------- نشانک‌های داخل کتاب ----------
+
+    data class Bookmark(val page: Int, val createdAt: Long)
+
+    private fun bookmarkKey(docKey: String) = "bookmark_$docKey"
+
+    fun getBookmarks(context: Context, docKey: String): List<Bookmark> {
+        val raw = prefs(context).getStringSet(bookmarkKey(docKey), emptySet()) ?: emptySet()
+        return raw.mapNotNull { entry ->
+            val parts = entry.split("|")
+            val page = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+            val createdAt = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+            Bookmark(page, createdAt)
+        }.sortedBy { it.page }
+    }
+
+    fun isBookmarked(context: Context, docKey: String, page: Int): Boolean =
+        getBookmarks(context, docKey).any { it.page == page }
+
+    /** اگر این صفحه نشانک نشده بود، اضافه‌اش می‌کند؛ true یعنی اضافه شد. */
+    fun addBookmark(context: Context, docKey: String, page: Int): Boolean {
+        val current = getBookmarks(context, docKey)
+        if (current.any { it.page == page }) return false
+        val updated = (current + Bookmark(page, System.currentTimeMillis()))
+            .map { "${it.page}|${it.createdAt}" }.toSet()
+        prefs(context).edit().putStringSet(bookmarkKey(docKey), updated).apply()
+        return true
+    }
+
+    fun removeBookmark(context: Context, docKey: String, page: Int) {
+        val updated = getBookmarks(context, docKey)
+            .filter { it.page != page }
+            .map { "${it.page}|${it.createdAt}" }.toSet()
+        prefs(context).edit().putStringSet(bookmarkKey(docKey), updated).apply()
+    }
+
+    // ---------- تنظیمات مطالعه ----------
+
+    private const val KEY_READER_BRIGHTNESS = "reader_brightness"
+    private const val KEY_KEEP_SCREEN_ON = "reader_keep_screen_on"
+
+    /** روشنایی صفحه‌ی مطالعه، ۰ تا ۱؛ ‎-1 یعنی روشنایی سیستم. */
+    fun getReaderBrightness(context: Context): Float =
+        prefs(context).getFloat(KEY_READER_BRIGHTNESS, -1f)
+
+    fun setReaderBrightness(context: Context, value: Float) {
+        prefs(context).edit().putFloat(KEY_READER_BRIGHTNESS, value).apply()
+    }
+
+    fun getKeepScreenOn(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_KEEP_SCREEN_ON, false)
+
+    fun setKeepScreenOn(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_KEEP_SCREEN_ON, on).apply()
+    }
+
     // ---------- پیشرفت مطالعه ----------
 
     private fun progressKey(fileUrl: String) = KEY_PROGRESS_PREFIX + fileUrl
