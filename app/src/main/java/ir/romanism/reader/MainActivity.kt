@@ -122,6 +122,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
@@ -280,6 +281,7 @@ class MainActivity : ComponentActivity() {
         installCrashHandler(this)
         createUpdateNotificationChannel(this)
         UpdateCheckWorker.enqueue(this)
+        UpdateCheckWorker.enqueueSoon(this)
         val openUpdate = intent?.getBooleanExtra(EXTRA_OPEN_UPDATE, false) ?: false
         setContent {
             RomanismTheme {
@@ -477,6 +479,9 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     var showUpdateSheet by remember { mutableStateOf(openUpdateInitially) }
     var updateDownloading by remember { mutableStateOf(false) }
     var updateDownloadProgress by remember { mutableStateOf<Float?>(null) }
+    // خطای دانلود آپدیت؛ جدا از خطای کلی فهرست است، چون آن خطا فقط وقتی
+    // فهرست خالی است دیده می‌شود و خطای دانلود دیده نمی‌شد.
+    var updateError by remember { mutableStateOf<String?>(null) }
 
     // پنجره‌ی رمان‌ها (مثل بازی‌های سنگین): همه‌ی رمان‌ها از اول در گرید
     // نیستند؛ اول ۶۰ رمان هست و با اسکرول به انتهای پنجره، ۶۰ تای بعدی
@@ -703,6 +708,10 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     }
 
     if (showUpdateSheet) {
+        // نوتیفیکیشن روشن است یا نه؛ هر بار که صفحه باز می‌شود تازه خوانده می‌شود.
+        val notificationsEnabled = remember(showUpdateSheet) {
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }
         UpdateSheet(
             currentVersionName = installedVersionName(context),
             latestRelease = latestRelease,
@@ -710,10 +719,13 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
             checking = updateChecking,
             downloading = updateDownloading,
             downloadProgress = updateDownloadProgress,
+            updateError = updateError,
+            notificationsEnabled = notificationsEnabled,
             onDismiss = { showUpdateSheet = false },
             onRecheck = {
                 scope.launch {
                     updateChecking = true
+                    updateError = null
                     latestRelease = PostsRepository.fetchLatestRelease()
                     updateChecking = false
                 }
@@ -722,12 +734,21 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                 val release = latestRelease ?: return@UpdateSheet
                 scope.launch {
                     updateDownloading = true
-                    updateDownloadProgress = 0f
+                    updateError = null
+                    // درصد را صفر نمی‌کنیم؛ اگر دانلود نیمه‌کاره بود، از
+                    // همان‌جا ادامه می‌دهد و درصد همان‌جا می‌ماند.
                     try {
                         val dest = updateApkFile(context, release)
                         // اگر فایل کامل از قبل هست، دوباره دانلود نمی‌کنیم.
-                        if (!dest.exists() || dest.length() <= 0) {
-                            PostsRepository.downloadApk(release.apkUrl, dest.absolutePath) { downloaded, total ->
+                        // کامل بودن با حجم ریلیز سنجیده می‌شود، نه فقط بودن فایل.
+                        val complete = dest.exists() && dest.length() > 0 &&
+                            (release.apkSize <= 0 || dest.length() == release.apkSize)
+                        if (!complete) {
+                            PostsRepository.downloadApk(
+                                release.apkUrl,
+                                dest.absolutePath,
+                                release.apkSize.takeIf { it > 0 }
+                            ) { downloaded, total ->
                                 updateDownloadProgress =
                                     if (total != null && total > 0) downloaded.toFloat() / total else null
                             }
@@ -737,7 +758,8 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                         installApk(context, dest)
                     } catch (e: Exception) {
                         updateDownloading = false
-                        error = e.message ?: "دانلود آپدیت ناموفق بود"
+                        // دانلود نیمه‌کاره می‌ماند؛ دفعه‌ی بعد از همان‌جا ادامه می‌دهد.
+                        updateError = "دانلود قطع شد؛ دوباره بزن تا از همون‌جا ادامه بده"
                     }
                 }
             }
@@ -1475,6 +1497,8 @@ private fun UpdateSheet(
     checking: Boolean,
     downloading: Boolean,
     downloadProgress: Float?,
+    updateError: String?,
+    notificationsEnabled: Boolean,
     onDismiss: () -> Unit,
     onRecheck: () -> Unit,
     onUpdate: () -> Unit,
@@ -1572,9 +1596,22 @@ private fun UpdateSheet(
                         style = MaterialTheme.typography.bodyLarge,
                         color = Ink
                     )
+                    if (updateError != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = updateError,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFFCF6679)
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                     GradientPill(
-                        text = "اپدیت",
+                        // اگر دانلود نیمه‌کاره بود، دکمه «ادامه‌ی دانلود» است.
+                        text = if (downloadProgress != null && downloadProgress > 0f && downloadProgress < 1f) {
+                            "ادامه‌ی دانلود"
+                        } else {
+                            "اپدیت"
+                        },
                         enabled = true,
                         onClick = onUpdate,
                         modifier = Modifier.fillMaxWidth()
@@ -1593,6 +1630,16 @@ private fun UpdateSheet(
                         color = InkSoft
                     )
                 }
+            }
+
+            // اگر نوتیفیکیشن خاموش است، خبر آپدیت‌های بعدی به او نمی‌رسد.
+            if (!notificationsEnabled) {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "نوتیفیکیشن برنامه خاموشه؛ برای اینکه خبر آپدیت بهت برسه، از تنظیمات برنامه اجازه‌ی اعلان را بده.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSoft
+                )
             }
 
             Spacer(Modifier.height(8.dp))
