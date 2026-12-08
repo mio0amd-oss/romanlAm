@@ -2,14 +2,21 @@ package ir.romanism.reader.pdf
 
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowManager
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -20,6 +27,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import ir.romanism.reader.LibraryStore
 import ir.romanism.reader.R
 import java.io.File
@@ -28,8 +36,16 @@ import java.io.File
  * PDF reader. It can be launched either by the app itself or directly from
  * Android file managers using ACTION_VIEW for PDF/BIN documents.
  *
- * صفحه‌ی مطالعه با نوار شناور گرادیانی، حالت تمام‌صفحه (با یک ضربه)
- * و فیلتر شب سه‌ مرحله‌ای برای راحیک چشم.
+ * صفحه‌ی مطالعه با نوار شناور گرادیانی، حالت تمام‌صفحه (با یک ضربه روی
+ * خود سند)، فیلتر شب سه‌ مرحله‌ای، نشانگر صفحه، رفتن به صفحه، نشانک،
+ * روشنایی و روشن ماندن صفحه.
+ *
+ * دو نکته‌ی مهم:
+ * - ضربه برای پنهان/نمایش منو در dispatchTouchEvent اکتیویتی تشخیص
+ *   داده می‌شود، نه روی کانتینر؛ چون PdfView لمس را مصرف می‌کند و
+ *   شنونده‌ی روی کانتینر پدر هرگز صدا نمی‌خورد.
+ * - لینک‌های خارجی داخل PDF باز نمی‌شوند؛ ResumePdfViewerFragment
+ *   onLinkClicked را true برمی‌گرداند.
  */
 class PdfViewerActivity : AppCompatActivity() {
 
@@ -57,11 +73,51 @@ class PdfViewerActivity : AppCompatActivity() {
     private lateinit var dimOverlay: View
     private lateinit var bottomPill: View
     private lateinit var btnNight: ImageButton
+    private lateinit var btnBookmark: ImageButton
+    private lateinit var tvPage: TextView
 
     private var chromeVisible = true
     private var nightLevel = 0
     private var statusBarInset = 0
     private var navBarInset = 0
+    private var currentPage = 0
+    private var totalPages = 0
+
+    // تشخیص ضربه‌ی تکی روی سند؛ همه‌ی لمس‌ها را می‌بیند ولی هیچ‌کدام
+    // را مصرف نمی‌کند، پس زوم و اسکرول کتابخانه سالم می‌ماند.
+    private val tapDetector by lazy {
+        GestureDetector(
+            this,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                    if (isTapOnPdf(e)) {
+                        setChromeVisible(!chromeVisible)
+                        return true
+                    }
+                    return false
+                }
+            }
+        )
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        tapDetector.onTouchEvent(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /** ضربه فقط وقتی روی خود سند حساب می‌شود که روی نوار بالا/پایین نباشد. */
+    private fun isTapOnPdf(e: MotionEvent): Boolean {
+        if (loadingOverlay.visibility == View.VISIBLE) return false
+        val x = e.rawX.toInt()
+        val y = e.rawY.toInt()
+        val toolbarRect = Rect().also { toolbar.getGlobalVisibleRect(it) }
+        if (toolbarRect.contains(x, y)) return false
+        if (bottomPill.isVisible) {
+            val pillRect = Rect().also { bottomPill.getGlobalVisibleRect(it) }
+            if (pillRect.contains(x, y)) return false
+        }
+        return true
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,6 +129,8 @@ class PdfViewerActivity : AppCompatActivity() {
         dimOverlay = findViewById(R.id.dimOverlay)
         bottomPill = findViewById(R.id.bottomPill)
         btnNight = findViewById(R.id.btnNight)
+        btnBookmark = findViewById(R.id.btnBookmark)
+        tvPage = findViewById(R.id.tvPage)
 
         loadingOverlay.visibility = View.VISIBLE
         loadingOverlay.alpha = 1f
@@ -88,9 +146,11 @@ class PdfViewerActivity : AppCompatActivity() {
         }
         findViewById<ImageButton>(R.id.btnShare).setOnClickListener { shareCurrent() }
         btnNight.setOnClickListener { cycleNightMode() }
+        btnBookmark.setOnClickListener { toggleBookmark() }
+        bottomPill.setOnClickListener { showReaderTools() }
 
         setupInsets()
-        setupTapToToggleChrome()
+        applyReaderSettings()
 
         val incoming = readIncomingUri()
         if (incoming == null) {
@@ -146,24 +206,6 @@ class PdfViewerActivity : AppCompatActivity() {
         lp.marginStart = (14 * density).toInt()
         lp.marginEnd = (14 * density).toInt()
         bottomPill.layoutParams = lp
-    }
-
-    private fun setupTapToToggleChrome() {
-        val detector = GestureDetector(
-            this,
-            object : GestureDetector.SimpleOnGestureListener() {
-                override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                    setChromeVisible(!chromeVisible)
-                    return true
-                }
-            }
-        )
-
-        // روی رویدادها دست نمی‌زنیم (false) تا زوم و اسکرول خود کتابخانه سالم بماند.
-        pdfContainer.setOnTouchListener { _, event ->
-            detector.onTouchEvent(event)
-            false
-        }
     }
 
     private fun setChromeVisible(visible: Boolean) {
@@ -222,6 +264,179 @@ class PdfViewerActivity : AppCompatActivity() {
             else -> getString(R.string.reader_night_off)
         }
         toast(message)
+    }
+
+    // ---------- نشانگر صفحه و نشانک ----------
+
+    private fun updatePageIndicator() {
+        tvPage.text = if (totalPages > 0) {
+            "صفحه‌ی ${toPersianDigits(currentPage + 1)} از ${toPersianDigits(totalPages)}"
+        } else {
+            "صفحه‌ی ${toPersianDigits(currentPage + 1)}"
+        }
+    }
+
+    private fun updateBookmarkIcon() {
+        val key = docKey ?: return
+        val marked = LibraryStore.isBookmarked(this, key, currentPage)
+        btnBookmark.setImageResource(
+            if (marked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
+        )
+        btnBookmark.setColorFilter(
+            if (marked) {
+                ContextCompat.getColor(this, R.color.accent)
+            } else {
+                ContextCompat.getColor(this, R.color.text_primary)
+            }
+        )
+    }
+
+    private fun toggleBookmark() {
+        val key = docKey ?: return
+        if (LibraryStore.isBookmarked(this, key, currentPage)) {
+            LibraryStore.removeBookmark(this, key, currentPage)
+            toast(getString(R.string.reader_bookmark_removed))
+        } else {
+            LibraryStore.addBookmark(this, key, currentPage)
+            toast(getString(R.string.reader_bookmark_added))
+        }
+        updateBookmarkIcon()
+    }
+
+    // ---------- تنظیمات مطالعه: روشنایی و روشن ماندن صفحه ----------
+
+    private fun applyReaderSettings() {
+        applyBrightness(LibraryStore.getReaderBrightness(this))
+        applyKeepScreenOn(LibraryStore.getKeepScreenOn(this))
+    }
+
+    private fun applyBrightness(value: Float) {
+        val attrs = window.attributes
+        attrs.screenBrightness = value
+        window.attributes = attrs
+    }
+
+    private fun applyKeepScreenOn(on: Boolean) {
+        if (on) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    // ---------- برگه‌ی ابزار مطالعه ----------
+
+    private fun showReaderTools() {
+        val sheet = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.sheet_reader_tools, null)
+        sheet.setContentView(view)
+
+        // رفتن به صفحه
+        val tvGotoPage = view.findViewById<TextView>(R.id.tvGotoPage)
+        val sbGotoPage = view.findViewById<SeekBar>(R.id.sbGotoPage)
+        val btnGotoPage = view.findViewById<Button>(R.id.btnGotoPage)
+        val maxPage = (totalPages - 1).coerceAtLeast(0)
+        sbGotoPage.max = maxPage
+        sbGotoPage.progress = currentPage.coerceIn(0, maxPage)
+        val updateGotoLabel = {
+            val target = sbGotoPage.progress
+            tvGotoPage.text = if (totalPages > 0) {
+                "صفحه‌ی ${toPersianDigits(target + 1)} از ${toPersianDigits(totalPages)}"
+            } else {
+                "صفحه‌ی ${toPersianDigits(target + 1)}"
+            }
+        }
+        updateGotoLabel()
+        sbGotoPage.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                updateGotoLabel()
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+        btnGotoPage.setOnClickListener {
+            viewer?.goToPage(sbGotoPage.progress)
+            sheet.dismiss()
+        }
+
+        // روشنایی
+        val sbBrightness = view.findViewById<SeekBar>(R.id.sbBrightness)
+        val savedBrightness = LibraryStore.getReaderBrightness(this)
+        sbBrightness.progress = if (savedBrightness < 0f) 50 else (savedBrightness * 100).toInt()
+        sbBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                val value = (progress.coerceAtLeast(5) / 100f)
+                applyBrightness(value)
+                LibraryStore.setReaderBrightness(this@PdfViewerActivity, value)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+        view.findViewById<TextView>(R.id.btnBrightnessSystem).setOnClickListener {
+            applyBrightness(-1f)
+            LibraryStore.setReaderBrightness(this, -1f)
+            sbBrightness.progress = 50
+            toast(getString(R.string.reader_brightness_system))
+        }
+
+        // روشن ماندن صفحه
+        val swKeepScreenOn = view.findViewById<Switch>(R.id.swKeepScreenOn)
+        swKeepScreenOn.isChecked = LibraryStore.getKeepScreenOn(this)
+        swKeepScreenOn.setOnCheckedChangeListener { _, checked ->
+            applyKeepScreenOn(checked)
+            LibraryStore.setKeepScreenOn(this, checked)
+        }
+
+        // نشانک‌ها
+        val bookmarksContainer = view.findViewById<LinearLayout>(R.id.bookmarksContainer)
+        val tvNoBookmarks = view.findViewById<TextView>(R.id.tvNoBookmarks)
+        fun rebuildBookmarks() {
+            bookmarksContainer.removeAllViews()
+            val key = docKey
+            val bookmarks = key?.let { LibraryStore.getBookmarks(this, it) } ?: emptyList()
+            tvNoBookmarks.isVisible = bookmarks.isEmpty()
+            for (bookmark in bookmarks) {
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, 10, 0, 10)
+                }
+                val label = TextView(this).apply {
+                    text = "صفحه‌ی ${toPersianDigits(bookmark.page + 1)}"
+                    setTextColor(ContextCompat.getColor(this@PdfViewerActivity, R.color.text_primary))
+                    textSize = 14f
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                val delete = ImageButton(this).apply {
+                    setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+                    setColorFilter(ContextCompat.getColor(this@PdfViewerActivity, R.color.text_secondary))
+                    setBackgroundResource(android.R.drawable.list_selector_background)
+                    contentDescription = getString(R.string.reader_bookmark_remove)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                row.addView(label)
+                row.addView(delete)
+                row.setOnClickListener {
+                    viewer?.goToPage(bookmark.page)
+                    sheet.dismiss()
+                }
+                delete.setOnClickListener {
+                    key?.let { LibraryStore.removeBookmark(this, it, bookmark.page) }
+                    updateBookmarkIcon()
+                    rebuildBookmarks()
+                }
+                bookmarksContainer.addView(row)
+            }
+        }
+        rebuildBookmarks()
+
+        sheet.show()
     }
 
     // ---------- آماده‌سازی و نمایش ----------
@@ -315,20 +530,32 @@ class PdfViewerActivity : AppCompatActivity() {
         viewer = fragment
         // وقتی سند لود شد، اگر دفعه‌ی قبل تا صفحه‌ای خوانده بودی،
         // از همان صفحه ادامه می‌دهیم.
-        fragment.onDocumentLoaded = { totalPages ->
+        fragment.onDocumentLoaded = { total ->
             documentLoaded = true
+            totalPages = total
+            currentPage = fragment.currentPage()
+            updatePageIndicator()
+            updateBookmarkIcon()
             if (savedPage > 0) {
                 val target = savedPage.coerceAtMost((totalPages - 1).coerceAtLeast(0))
                 pdfContainer.post {
                     fragment.goToPage(target)
                 }
                 val pageLabel = if (totalPages > 0) {
-                    "ادامه از صفحه‌ی ${target + 1} از $totalPages"
+                    "ادامه از صفحه‌ی ${toPersianDigits(target + 1)} از ${toPersianDigits(totalPages)}"
                 } else {
-                    "ادامه از صفحه‌ی ${target + 1}"
+                    "ادامه از صفحه‌ی ${toPersianDigits(target + 1)}"
                 }
                 toast(pageLabel)
+            } else {
+                toast(getString(R.string.reader_hint))
             }
+        }
+        // با اسکرول، نشانگر صفحه و نشانکِ صفحه‌ی فعلی تازه می‌شود.
+        fragment.onPageChanged = { page ->
+            currentPage = page
+            updatePageIndicator()
+            updateBookmarkIcon()
         }
         supportFragmentManager.beginTransaction()
             .replace(R.id.pdfContainer, fragment, "pdf_viewer")
@@ -385,6 +612,13 @@ class PdfViewerActivity : AppCompatActivity() {
         super.onDestroy()
         // Cache files are temporary; Android can also clean cache automatically.
         temporaryPdf?.let { if (it.exists()) it.delete() }
+    }
+
+    private fun toPersianDigits(value: Int): String {
+        val persianDigits = "۰۱۲۳۴۵۶۷۸۹"
+        return value.toString().map { ch ->
+            if (ch in '0'..'9') persianDigits[ch - '0'] else ch
+        }.joinToString("")
     }
 
     private fun toast(msg: String) {
