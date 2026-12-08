@@ -20,7 +20,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
-import androidx.pdf.viewer.fragment.PdfViewerFragment
+import ir.romanism.reader.LibraryStore
 import ir.romanism.reader.R
 import java.io.File
 
@@ -36,12 +36,20 @@ class PdfViewerActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_URI = "extra_uri"
         const val EXTRA_TITLE = "extra_title"
+        // کلید پیشرفت مطالعه (معمولاً آدرس فایل رمان)؛ اگر نباشد، خود URI کلید می‌شود.
+        const val EXTRA_DOC_KEY = "extra_doc_key"
         private const val MIN_LOADING_MS = 450L
     }
 
-    private var viewer: PdfViewerFragment? = null
+    private var viewer: ResumePdfViewerFragment? = null
     private var documentUri: Uri? = null
     private var temporaryPdf: File? = null
+    // کلید و عنوان سند برای ذخیره‌ی «ادامه‌ی خواندن».
+    private var docKey: String? = null
+    private var docTitle: String = "رمان"
+    private var savedPage: Int = 0
+    // سند لود شده یا نه؛ اگر قبل از لود بیرون بروی، پیشرفت قبلی پاک نمی‌شود.
+    private var documentLoaded = false
 
     private lateinit var toolbar: View
     private lateinit var pdfContainer: FrameLayout
@@ -94,7 +102,12 @@ class PdfViewerActivity : AppCompatActivity() {
         try {
             val prepared = prepareIncomingDocument(incoming.first, incoming.second)
             documentUri = prepared.first
+            docTitle = prepared.second
             findViewById<TextView>(R.id.tvTitle).text = prepared.second
+            // کلید پیشرفت: همان آدرس فایل رمان که برنامه داده، وگرنه خود URI.
+            docKey = intent.getStringExtra(EXTRA_DOC_KEY)?.takeIf { it.isNotBlank() }
+                ?: incoming.first.toString()
+            savedPage = docKey?.let { LibraryStore.getProgress(this, it)?.page } ?: 0
             showPdf(prepared.first)
         } catch (e: Exception) {
             hideLoading()
@@ -298,8 +311,25 @@ class PdfViewerActivity : AppCompatActivity() {
     }
 
     private fun showPdf(uri: Uri) {
-        val fragment = PdfViewerFragment()
+        val fragment = ResumePdfViewerFragment()
         viewer = fragment
+        // وقتی سند لود شد، اگر دفعه‌ی قبل تا صفحه‌ای خوانده بودی،
+        // از همان صفحه ادامه می‌دهیم.
+        fragment.onDocumentLoaded = { totalPages ->
+            documentLoaded = true
+            if (savedPage > 0) {
+                val target = savedPage.coerceAtMost((totalPages - 1).coerceAtLeast(0))
+                pdfContainer.post {
+                    fragment.goToPage(target)
+                }
+                val pageLabel = if (totalPages > 0) {
+                    "ادامه از صفحه‌ی ${target + 1} از $totalPages"
+                } else {
+                    "ادامه از صفحه‌ی ${target + 1}"
+                }
+                toast(pageLabel)
+            }
+        }
         supportFragmentManager.beginTransaction()
             .replace(R.id.pdfContainer, fragment, "pdf_viewer")
             .commitNow()
@@ -321,6 +351,33 @@ class PdfViewerActivity : AppCompatActivity() {
             startActivity(Intent.createChooser(send, "اشتراک‌گذاری PDF"))
         } catch (e: Exception) {
             toast("اشتراک‌گذاری ممکن نشد: ${e.message}")
+        }
+    }
+
+    // هر بار که از کتاب بیرون می‌روی (حتی با دکمه‌ی برگشت)، صفحه‌ای که
+    // روی آن بودی ذخیره می‌شود تا دفعه‌ی بعد از همان‌جا ادامه بدهی.
+    override fun onPause() {
+        super.onPause()
+        saveReadingProgress()
+    }
+
+    private fun saveReadingProgress() {
+        // اگر سند هنوز لود نشده، چیزی ذخیره یا پاک نمی‌کنیم تا پیشرفت
+        // قبلی (اگر بود) از بین نرود.
+        if (!documentLoaded) return
+        val key = docKey ?: return
+        val page = viewer?.currentPage() ?: 0
+        if (page > 0) {
+            LibraryStore.saveProgress(
+                this,
+                key,
+                page,
+                viewer?.totalPages() ?: 0,
+                docTitle
+            )
+        } else {
+            // برگشتی به اول کتاب؛ دیگر «ادامه»ای نیست.
+            LibraryStore.clearProgress(this, key)
         }
     }
 
