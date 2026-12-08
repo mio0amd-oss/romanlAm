@@ -1,5 +1,7 @@
 package ir.romanism.reader.pdf
 
+import android.graphics.RectF
+import android.util.SparseArray
 import androidx.pdf.ExperimentalPdfApi
 import androidx.pdf.PdfDocument
 import androidx.pdf.content.ExternalLink
@@ -40,17 +42,26 @@ class ResumePdfViewerFragment : PdfViewerFragment() {
     override fun onPdfViewCreated(view: PdfView) {
         super.onPdfViewCreated(view)
         resumePdfView = view
-        view.addOnViewportChangedListener { _, _, _, _ ->
-            val page = try {
-                view.firstVisiblePage
-            } catch (_: Exception) {
-                return@addOnViewportChangedListener
+        // OnViewportChangedListener یک اینترفیس کاتلینی است، پس تبدیل
+        // SAM لامبدا روی آن کار نمی‌کند؛ باید صریح object ساخت.
+        view.addOnViewportChangedListener(object : PdfView.OnViewportChangedListener {
+            override fun onViewportChanged(
+                firstVisiblePage: Int,
+                visiblePagesCount: Int,
+                visiblePages: SparseArray<RectF>,
+                zoom: Float
+            ) {
+                val page = try {
+                    view.firstVisiblePage
+                } catch (_: Exception) {
+                    return
+                }
+                if (page != lastReportedPage) {
+                    lastReportedPage = page
+                    onPageChanged?.invoke(page)
+                }
             }
-            if (page != lastReportedPage) {
-                lastReportedPage = page
-                onPageChanged?.invoke(page)
-            }
-        }
+        })
     }
 
     override fun onLoadDocumentSuccess(document: PdfDocument) {
