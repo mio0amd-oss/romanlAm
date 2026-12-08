@@ -2,11 +2,16 @@
 
 package ir.romanism.reader
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -65,6 +70,7 @@ import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -114,6 +120,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -121,6 +128,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import ir.romanism.reader.model.Post
 import ir.romanism.reader.network.BannerConfig
 import ir.romanism.reader.network.PostsRepository
+import ir.romanism.reader.network.ReleaseInfo
 import ir.romanism.reader.pdf.PdfFileUtils
 import ir.romanism.reader.pdf.PdfViewerActivity
 import kotlin.math.roundToInt
@@ -268,9 +276,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installCrashHandler(this)
+        createUpdateNotificationChannel(this)
+        UpdateCheckWorker.enqueue(this)
+        val openUpdate = intent?.getBooleanExtra(EXTRA_OPEN_UPDATE, false) ?: false
         setContent {
             RomanismTheme {
-                AppRoot()
+                AppRoot(openUpdateInitially = openUpdate)
             }
         }
     }
@@ -328,6 +339,73 @@ private fun openUrl(context: Context, url: String) {
     }
 }
 
+// ==================== به‌روزرسانی برنامه ====================
+
+/** اینتِنت نوتیفیکیشن «اپدیت جدید رسید» با این اضافه صفحه‌ی آپدیت را باز می‌کند. */
+const val EXTRA_OPEN_UPDATE = "open_update"
+const val UPDATE_CHANNEL_ID = "romanism_updates"
+
+fun installedVersionCode(context: Context): Int {
+    return try {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode.toInt()
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode
+        }
+    } catch (_: Exception) {
+        0
+    }
+}
+
+fun installedVersionName(context: Context): String {
+    return try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+    } catch (_: Exception) {
+        ""
+    }
+}
+
+private fun updateApkFile(context: Context, release: ReleaseInfo): File {
+    val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+    return File(dir, "RomanismReader-${release.versionName}.apk")
+}
+
+private fun installApk(context: Context, file: File) {
+    try {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+        }
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        android.widget.Toast.makeText(
+            context,
+            e.message ?: "نصب ممکن نشد",
+            android.widget.Toast.LENGTH_LONG
+        ).show()
+    }
+}
+
+private fun createUpdateNotificationChannel(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val channel = NotificationChannel(
+        UPDATE_CHANNEL_ID,
+        "به‌روزرسانی‌ها",
+        NotificationManager.IMPORTANCE_DEFAULT
+    ).apply {
+        description = "وقتی نسخه‌ی تازه‌ی رمانیسم بیاید خبرت می‌کند"
+    }
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    manager.createNotificationChannel(channel)
+}
+
 private fun safeTitle(fileName: String): String {
     return fileName
         .substringBeforeLast('.', fileName)
@@ -375,7 +453,7 @@ private fun copyToClipboard(context: Context, label: String, text: String) {
 private val BookTags = listOf("همه", "عاشقانه", "صحنه‌دار", "مافیایی", "درخواستی")
 
 @Composable
-fun AppRoot() {
+fun AppRoot(openUpdateInitially: Boolean = false) {
     var allPosts by remember { mutableStateOf<List<Post>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var activeTag by remember { mutableStateOf<String?>(null) }
@@ -390,6 +468,17 @@ fun AppRoot() {
     // بنر کمپین لایک (از بک‌اند) و بستن موقتش برای همین نشست.
     var banner by remember { mutableStateOf<BannerConfig?>(null) }
     var bannerDismissed by remember { mutableStateOf(false) }
+
+    // به‌روزرسانی برنامه: تازه‌ترین ریلیز گیت‌هاب، صفحه‌ی آپدیت و دانلودش.
+    var latestRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var updateChecking by remember { mutableStateOf(false) }
+    var showUpdateSheet by remember { mutableStateOf(openUpdateInitially) }
+    var updateDownloading by remember { mutableStateOf(false) }
+    var updateDownloadProgress by remember { mutableStateOf<Float?>(null) }
+    // نسخه‌ی نصب‌شده؛ مبنای مقایسه با ریلیز تازه.
+    val installedCode = remember { installedVersionCode(LocalContext.current) }
+    val updateAvailable = latestRelease != null &&
+        latestRelease!!.versionCode > installedCode
 
     // فِلینگ با اصطکاک کم و بدون قطع زودهنگام: مثل تلگرام، بعد از رها کردن
     // انگشت هم لیست با مومنتوم به حرکتش ادامه می‌دهد. رفتار پیش‌فرض وقتی
@@ -427,6 +516,22 @@ fun AppRoot() {
     // در هر روز فقط یک بار می‌شمرد و خطایش هیچ‌وقت دیده نمی‌شود.
     LaunchedEffect(Unit) {
         PostsRepository.sendAppPing(context)
+    }
+
+    // اجازه‌ی نوتیفیکیشن (اندروید ۱۳ به بالا) برای خبر «اپدیت جدید رسید»؛
+    // اگر ندهد، دکمه‌ی آپدیت بالای صفحه هنوز کار می‌کند.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     val pickLocalPdf = rememberLauncherForActivityResult(
@@ -507,6 +612,10 @@ fun AppRoot() {
         // هم بنر برای همین نشست می‌رود و با لود بعدی برمی‌گردد.
         banner = PostsRepository.fetchBanner()
 
+        // نسخه‌ی تازه را هم می‌خوانیم تا دکمه‌ی آپدیت بالای صفحه بداند
+        // نسخه‌ای هست یا نه؛ اگر نشد، دکمه همان حالت قبلی می‌ماند.
+        latestRelease = PostsRepository.fetchLatestRelease()
+
         try {
             val fresh = PostsRepository.fetchPosts(context)
             allPosts = fresh
@@ -554,6 +663,48 @@ fun AppRoot() {
             },
             onCopyLink = {
                 copyToClipboard(context, "لینک فایل", post.fileUrl)
+            }
+        )
+    }
+
+    if (showUpdateSheet) {
+        UpdateSheet(
+            currentVersionName = installedVersionName(context),
+            latestRelease = latestRelease,
+            updateAvailable = updateAvailable,
+            checking = updateChecking,
+            downloading = updateDownloading,
+            downloadProgress = updateDownloadProgress,
+            onDismiss = { showUpdateSheet = false },
+            onRecheck = {
+                scope.launch {
+                    updateChecking = true
+                    latestRelease = PostsRepository.fetchLatestRelease()
+                    updateChecking = false
+                }
+            },
+            onUpdate = {
+                val release = latestRelease ?: return@UpdateSheet
+                scope.launch {
+                    updateDownloading = true
+                    updateDownloadProgress = 0f
+                    try {
+                        val dest = updateApkFile(context, release)
+                        // اگر فایل کامل از قبل هست، دوباره دانلود نمی‌کنیم.
+                        if (!dest.exists() || dest.length() <= 0) {
+                            PostsRepository.downloadApk(release.apkUrl, dest.absolutePath) { downloaded, total ->
+                                updateDownloadProgress =
+                                    if (total != null && total > 0) downloaded.toFloat() / total else null
+                            }
+                        }
+                        updateDownloading = false
+                        showUpdateSheet = false
+                        installApk(context, dest)
+                    } catch (e: Exception) {
+                        updateDownloading = false
+                        error = e.message ?: "دانلود آپدیت ناموفق بود"
+                    }
+                }
             }
         )
     }
@@ -626,7 +777,16 @@ fun AppRoot() {
                             arrayOf("application/pdf", "application/octet-stream", "*/*")
                         )
                     },
-                    onDonate = { openDonationPage(context) }
+                    onDonate = { openDonationPage(context) },
+                    updateAvailable = updateAvailable,
+                    onUpdateClick = {
+                        scope.launch {
+                            updateChecking = true
+                            latestRelease = PostsRepository.fetchLatestRelease()
+                            updateChecking = false
+                            showUpdateSheet = true
+                        }
+                    }
                 )
 
                 Spacer(Modifier.height(14.dp))
@@ -802,6 +962,8 @@ private fun ReaderHeader(
     onRefresh: () -> Unit,
     onOpenLocal: () -> Unit,
     onDonate: () -> Unit,
+    updateAvailable: Boolean,
+    onUpdateClick: () -> Unit,
 ) {
     // انیمیشن چرخش فقط وقتی رفرش فعال است ساخته می‌شود؛ قبلاً بی‌وقفه
     // در حال اجرا بود و هدر را هر فریم بازرسم می‌کرد که اسکرول را کند می‌کرد.
@@ -854,6 +1016,29 @@ private fun ReaderHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = InkSoft
             )
+        }
+
+        // دکمه‌ی آپدیت: وقتی نسخه‌ی تازه هست پررنگ و با نقطه‌ی قرمز،
+        // وقتی نیست کم‌رنگ تا معلوم باشد چیزی برای آپدیت نیست.
+        IconButton(onClick = onUpdateClick) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Outlined.SystemUpdate,
+                    contentDescription = "به‌روزرسانی برنامه",
+                    tint = if (updateAvailable) RoseMain
+                        else InkSoft.copy(alpha = 0.35f),
+                    modifier = Modifier.size(if (updateAvailable) 26.dp else 24.dp)
+                )
+                if (updateAvailable) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(RoseMain)
+                    )
+                }
+            }
         }
 
         IconButton(onClick = onRefresh, enabled = !refreshing) {
@@ -1244,6 +1429,139 @@ private fun GradientPill(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun UpdateSheet(
+    currentVersionName: String,
+    latestRelease: ReleaseInfo?,
+    updateAvailable: Boolean,
+    checking: Boolean,
+    downloading: Boolean,
+    downloadProgress: Float?,
+    onDismiss: () -> Unit,
+    onRecheck: () -> Unit,
+    onUpdate: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = PlumSurface,
+        contentColor = Ink,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Text(
+                text = "به‌روزرسانی برنامه",
+                style = MaterialTheme.typography.titleLarge,
+                color = Ink
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Text(
+                text = "نسخه‌ی فعلی: $currentVersionName",
+                style = MaterialTheme.typography.bodyMedium,
+                color = InkSoft
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            when {
+                checking -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = RoseMain,
+                            strokeWidth = 2.dp
+                        )
+                        Text(
+                            text = "در حال بررسی نسخه‌ی تازه…",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Ink
+                        )
+                    }
+                }
+                downloading -> {
+                    Text(
+                        text = "در حال دانلود آپدیت…",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Ink
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    if (downloadProgress != null) {
+                        LinearProgressIndicator(
+                            progress = downloadProgress,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = RoseMain,
+                            trackColor = PlumSurfaceHigh
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "${toPersianDigits((downloadProgress * 100).toInt())}٪ دانلود شده",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = InkSoft
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = RoseMain,
+                            trackColor = PlumSurfaceHigh
+                        )
+                    }
+                }
+                latestRelease == null -> {
+                    Text(
+                        text = "نتونستم به سرور برسم؛ اینترنت رو چک کن و دوباره امتحان کن.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Ink
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    GradientPill(
+                        text = "تلاش دوباره",
+                        enabled = true,
+                        onClick = onRecheck,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                updateAvailable -> {
+                    Text(
+                        text = "یه نسخه‌ی جدید اومده! نسخه‌ی ${latestRelease.versionName}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Ink
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    GradientPill(
+                        text = "اپدیت",
+                        enabled = true,
+                        onClick = onUpdate,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                else -> {
+                    Text(
+                        text = "ممنونم که حواست بهمون هست ولی تو آخرین نسخه رو داری",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Ink
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "نسخه‌ی ${latestRelease.versionName} تازه‌ترین نسخه است.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkSoft
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
 @Composable
 private fun PostDetailsSheet(
     post: Post,
