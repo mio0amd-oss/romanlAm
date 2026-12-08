@@ -62,19 +62,26 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -133,6 +140,8 @@ import ir.romanism.reader.network.ReleaseInfo
 import ir.romanism.reader.pdf.PdfFileUtils
 import ir.romanism.reader.pdf.PdfViewerActivity
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.security.MessageDigest
@@ -240,6 +249,9 @@ private val PersianDigits = charArrayOf('۰', '۱', '۲', '۳', '۴', '۵', '۶'
 private fun toPersianDigits(value: Int): String =
     value.toString().map { ch -> if (ch.isDigit()) PersianDigits[ch - '0'] else ch }.joinToString("")
 
+private fun toPersianDigits(value: String): String =
+    value.map { ch -> if (ch.isDigit()) PersianDigits[ch - '0'] else ch }.joinToString("")
+
 private val TagRegex = Regex("#[\\p{L}\\p{N}_]+")
 
 private fun extractTags(description: String): List<String> =
@@ -278,8 +290,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         installCrashHandler(this)
         createUpdateNotificationChannel(this)
+        createNovelNotificationChannel(this)
         UpdateCheckWorker.enqueue(this)
         UpdateCheckWorker.enqueueSoon(this)
+        NovelCheckWorker.enqueue(this)
+        NovelCheckWorker.enqueueSoon(this)
         val openUpdate = intent?.getBooleanExtra(EXTRA_OPEN_UPDATE, false) ?: false
         setContent {
             RomanismTheme {
@@ -314,10 +329,11 @@ private fun readAndClearCrashLog(context: Context): String? {
     return content
 }
 
-private fun openPdfViewer(context: Context, uri: Uri, title: String) {
+private fun openPdfViewer(context: Context, uri: Uri, title: String, docKey: String? = null) {
     val intent = Intent(context, PdfViewerActivity::class.java).apply {
         putExtra(PdfViewerActivity.EXTRA_URI, uri)
         putExtra(PdfViewerActivity.EXTRA_TITLE, title)
+        if (docKey != null) putExtra(PdfViewerActivity.EXTRA_DOC_KEY, docKey)
     }
     context.startActivity(intent)
 }
@@ -346,6 +362,16 @@ private fun openUrl(context: Context, url: String) {
 /** اینتِنت نوتیفیکیشن «اپدیت جدید رسید» با این اضافه صفحه‌ی آپدیت را باز می‌کند. */
 const val EXTRA_OPEN_UPDATE = "open_update"
 const val UPDATE_CHANNEL_ID = "romanism_updates"
+/** کانال نوتیفیکیشن‌های رمان: خبر رمان تازه و یادآوری نیمه‌کاره‌ها. */
+const val NOVEL_CHANNEL_ID = "romanism_novels"
+
+/** مرتب‌سازی فهرست رمان‌ها. «پیش‌فرض» همان ترتیب فهرست است (تازه‌ترین اول). */
+enum class SortMode(val label: String) {
+    DEFAULT("پیش‌فرض"),
+    NEWEST("جدیدترین"),
+    OLDEST("قدیمی‌ترین"),
+    NAME("نام (الفبا)"),
+}
 
 fun installedVersionCode(context: Context): Int {
     return try {
@@ -406,6 +432,41 @@ private fun createUpdateNotificationChannel(context: Context) {
     }
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     manager.createNotificationChannel(channel)
+}
+
+private fun createNovelNotificationChannel(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val channel = NotificationChannel(
+        NOVEL_CHANNEL_ID,
+        "رمان‌ها",
+        NotificationManager.IMPORTANCE_DEFAULT
+    ).apply {
+        description = "خبر رمان تازه و یادآوری رمان‌های نیمه‌کاره"
+    }
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    manager.createNotificationChannel(channel)
+}
+
+/** اشتراک‌گذاری یک رمان: عنوان + لینک فایل، با برگه‌ی اشتراک‌گذاری سیستم. */
+private fun sharePost(context: Context, post: Post) {
+    val text = "${safeTitle(post.fileName)}\n${post.fileUrl}"
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(send, "اشتراک‌گذاری رمان"))
+}
+
+/** حجم فایل به مگابایت با یک رقم اعشار و ارقام فارسی؛ null یعنی نامشخص. */
+private fun formatFileSize(sizeBytes: Long?): String {
+    if (sizeBytes == null || sizeBytes <= 0) return "نامشخص"
+    val mb = sizeBytes / (1024.0 * 1024.0)
+    val text = if (mb >= 10) {
+        mb.roundToInt().toString()
+    } else {
+        String.format(java.util.Locale.US, "%.1f", mb)
+    }
+    return "${toPersianDigits(text)} مگابایت"
 }
 
 private fun safeTitle(fileName: String): String {
@@ -481,6 +542,27 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     // فهرست خالی است دیده می‌شود و خطای دانلود دیده نمی‌شد.
     var updateError by remember { mutableStateOf<String?>(null) }
 
+    // کتابخانه‌ی شخصی: نشان‌شده‌ها، مرتب‌سازی و فقط نشان‌شده‌ها.
+    var favorites by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var sortMode by remember { mutableStateOf(SortMode.DEFAULT) }
+    var showFavoritesOnly by remember { mutableStateOf(false) }
+    // پیشرفت مطالعه‌ی هر رمان (صفحه‌ای که خواندن آنجا مانده)؛ با هر
+    // بار بازگشت به برنامه تازه می‌شود.
+    var readingProgress by remember {
+        mutableStateOf<Map<String, LibraryStore.ReadingProgress>>(emptyMap())
+    }
+    // حجم فایل هر رمان (بایت) که در صفحه‌ی جزئیات نشان داده می‌شود؛
+    // null در نقشه یعنی هنوز خوانده نشده، و مقدار null یعنی نامشخص.
+    var fileSizes by remember { mutableStateOf<Map<String, Long?>>(emptyMap()) }
+    // هر بار که فایلی دانلود یا حذف می‌شود، یک واحد بیشتر می‌شود تا
+    // فهرست «دانلود شده‌ها» دوباره حساب شود.
+    var downloadsVersion by remember { mutableStateOf(0) }
+    // دانلود همه‌ی رمان‌ها: در حال انجام، چند تا از چند تا، و کارش برای لغو.
+    var downloadAllRunning by remember { mutableStateOf(false) }
+    var downloadAllDone by remember { mutableStateOf(0) }
+    var downloadAllTotal by remember { mutableStateOf(0) }
+    var downloadAllJob by remember { mutableStateOf<Job?>(null) }
+
     // پنجره‌ی رمان‌ها (مثل بازی‌های سنگین): همه‌ی رمان‌ها از اول در گرید
     // نیستند؛ اول ۶۰ رمان هست و با اسکرول به انتهای پنجره، ۶۰ تای بعدی
     // اضافه می‌شوند. LazyVerticalGrid خودش هم فقط آیتم‌های دیده‌شده را
@@ -516,6 +598,22 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    // رمان‌هایی که فایلشان دانلود شده؛ با یک بار خواندن پوشه‌ی دانلودها
+    // حساب می‌شود، نه با چک کردن تک‌تک فایل‌ها موقع هر بازرسم.
+    val downloadedUrls = remember(allPosts, downloadsVersion) {
+        val dir = downloadDirectory(context)
+        val names = dir.listFiles()?.map { it.name }?.toSet() ?: emptySet()
+        allPosts.filter { post ->
+            val preferred = localFileFor(context, post).name
+            if (preferred in names) {
+                true
+            } else {
+                val base = preferred.substringBeforeLast('.', preferred)
+                names.any { it.startsWith("$base.") }
+            }
+        }.map { it.fileUrl }.toSet()
+    }
 
     // نسخه‌ی نصب‌شده؛ مبنای مقایسه با ریلیز تازه.
     val installedCode = remember(context) { installedVersionCode(context) }
@@ -608,12 +706,46 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                 "${context.packageName}.fileprovider",
                 pdfFile
             )
-            openPdfViewer(context, fileUri, pdfFile.name)
+            openPdfViewer(context, fileUri, pdfFile.name, docKey = post.fileUrl)
         } catch (e: Exception) {
             error = e.message
         } finally {
             downloadingUrl = null
             downloadProgress = downloadProgress - post.fileUrl
+            // فایل ممکن است تازه دانلود شده باشد؛ «دانلود شده‌ها» را تازه کن.
+            downloadsVersion++
+        }
+    }
+
+    /**
+     * دانلود رمان‌های داده‌شده که هنوز دانلود نشده‌اند، یکی‌یکی و به
+     * ترتیب؛ پیشرفت هر فایل روی کارتش دیده می‌شود و پیشرفت کلی هم بالای
+     * صفحه. با لغو، دانلود فایل فعلی تمام می‌شود و بقیه نمی‌آیند.
+     */
+    suspend fun downloadAll(targets: List<Post>) {
+        val pending = targets.filter { it.fileUrl !in downloadedUrls }
+        if (pending.isEmpty()) return
+        downloadAllRunning = true
+        downloadAllTotal = pending.size
+        downloadAllDone = 0
+        try {
+            for (post in pending) {
+                ensureActive()
+                if (findExistingLocalFile(context, post) == null) {
+                    val dest = localFileFor(context, post)
+                    PostsRepository.downloadPdf(post.fileUrl, dest.absolutePath) { downloaded, total ->
+                        val fraction =
+                            if (total != null && total > 0) downloaded.toFloat() / total else null
+                        downloadProgress = downloadProgress + (post.fileUrl to fraction)
+                    }
+                    PdfFileUtils.normalizeDownloadedFile(dest)
+                    downloadProgress = downloadProgress - post.fileUrl
+                }
+                downloadAllDone++
+            }
+        } finally {
+            downloadAllRunning = false
+            downloadsVersion++
         }
     }
 
@@ -645,6 +777,17 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
             loading = false
             refreshing = false
         }
+
+        // کتابخانه‌ی شخصی را تازه می‌کنیم: نشان‌شده‌ها و پیشرفت مطالعه
+        // ممکن است موقع خواندن عوض شده باشند.
+        favorites = LibraryStore.getFavorites(context)
+        readingProgress = LibraryStore.getAllProgress(context)
+        // فهرست رمان‌های شناخته‌شده را هم به‌روز می‌کنیم تا ورکر خبر
+        // رمان جدید فقط وقتی رمانی آمده که برنامه از آن موقع باز نشده
+        // باشد خبر بدهد.
+        if (allPosts.isNotEmpty()) {
+            LibraryStore.setKnownPostUrls(context, allPosts.map { it.fileUrl }.toSet())
+        }
     }
 
     // هر بار برنامه دوباره به حالت فعال برگردد، فهرست تازه می‌شود.
@@ -654,14 +797,23 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
         }
     }
 
-    val filtered = remember(allPosts, query, activeTag) {
+    val filtered = remember(allPosts, query, activeTag, showFavoritesOnly, favorites, sortMode) {
         val q = query.trim().lowercase()
         val tag = activeTag?.lowercase()
 
-        allPosts.filter { post ->
+        val base = allPosts.filter { post ->
             val text = "${post.fileName} ${post.description}".lowercase()
             (q.isEmpty() || text.contains(q)) &&
-                (tag == null || text.contains(tag))
+                (tag == null || text.contains(tag)) &&
+                (!showFavoritesOnly || post.fileUrl in favorites)
+        }
+        // مرتب‌سازی: پیش‌فرض همان ترتیب فهرست است (تازه‌ترین اول، چون
+        // فهرست برعکس شده). کد رمان هرچه بزرگ‌تر، تازه‌تر است.
+        when (sortMode) {
+            SortMode.NEWEST -> base.sortedByDescending { it.code }
+            SortMode.OLDEST -> base.sortedBy { it.code }
+            SortMode.NAME -> base.sortedBy { safeTitle(it.fileName) }
+            SortMode.DEFAULT -> base
         }
     }
 
@@ -670,16 +822,46 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
         filtered.take(novelLimit)
     }
 
-    // با عوض شدن جستجو یا برچسب، پنجره از اول شروع می‌شود و لیست به بالا برمی‌گردد.
+    // با عوض شدن جستجو، برچسب یا فقط نشان‌شده‌ها، پنجره از اول شروع
+    // می‌شود و لیست به بالا برمی‌گردد.
     // (تازه‌شدن فهرست با بازگشت به برنامه پنجره را صفر نمی‌کند تا اسکرول نپرد.)
-    LaunchedEffect(query, activeTag) {
+    LaunchedEffect(query, activeTag, showFavoritesOnly) {
         novelLimit = 60
         gridState.scrollToItem(0)
     }
 
     selectedPost?.let { post ->
+        // حجم فایل را یک بار می‌خوانیم تا در صفحه‌ی جزئیات نشان داده شود.
+        LaunchedEffect(post) {
+            if (!fileSizes.containsKey(post.fileUrl)) {
+                val size = PostsRepository.fetchFileSize(post.fileUrl)
+                fileSizes = fileSizes + (post.fileUrl to size)
+            }
+        }
         PostDetailsSheet(
             post = post,
+            isFavorite = post.fileUrl in favorites,
+            onToggleFavorite = {
+                val nowFavorite = post.fileUrl !in favorites
+                LibraryStore.setFavorite(context, post.fileUrl, nowFavorite)
+                favorites = if (nowFavorite) {
+                    favorites + post.fileUrl
+                } else {
+                    favorites - post.fileUrl
+                }
+            },
+            fileSize = fileSizes[post.fileUrl],
+            isDownloaded = post.fileUrl in downloadedUrls,
+            onDeleteDownloaded = {
+                findExistingLocalFile(context, post)?.delete()
+                downloadsVersion++
+            },
+            progress = readingProgress[post.fileUrl],
+            onClearProgress = {
+                LibraryStore.clearProgress(context, post.fileUrl)
+                readingProgress = readingProgress - post.fileUrl
+            },
+            onShare = { sharePost(context, post) },
             onDismiss = { selectedPost = null },
             onRead = {
                 scope.launch {
@@ -860,10 +1042,46 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    // چیپ «نشان‌شده‌ها»: فقط رمان‌هایی که قلب زده‌ای.
+                    item {
+                        FilterChip(
+                            selected = showFavoritesOnly,
+                            onClick = {
+                                showFavoritesOnly = !showFavoritesOnly
+                                if (showFavoritesOnly) {
+                                    activeTag = null
+                                    query = ""
+                                }
+                            },
+                            label = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = if (showFavoritesOnly) {
+                                            Icons.Filled.Favorite
+                                        } else {
+                                            Icons.Outlined.Favorite
+                                        },
+                                        contentDescription = null,
+                                        tint = if (showFavoritesOnly) Color.White else RoseMain,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("نشان‌شده‌ها")
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = PlumSurfaceHigh,
+                                selectedContainerColor = RoseMain,
+                                labelColor = InkSoft,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
                     items(BookTags.size) { index ->
                         val tag = BookTags[index]
                         val isAll = tag == "همه"
-                        val selected = if (isAll) activeTag == null && query.isBlank() else activeTag == tag
+                        val selected = if (isAll) activeTag == null && query.isBlank() && !showFavoritesOnly else activeTag == tag
                         FilterChip(
                             selected = selected,
                             onClick = {
@@ -873,6 +1091,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                                     activeTag = if (activeTag == tag) null else tag
                                     query = ""
                                 }
+                                showFavoritesOnly = false
                             },
                             label = { Text(tag) },
                             shape = RoundedCornerShape(14.dp),
@@ -888,19 +1107,111 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
 
                 Spacer(Modifier.height(10.dp))
 
-                Text(
-                    text = if (query.isBlank() && activeTag == null) {
-                        "مجموع: ${formatCount(allPosts.size)}"
-                    } else {
-                        "نتیجه جستجو: ${formatCount(filtered.size)}"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = InkSoft,
+                // ردیف شمارش + مرتب‌سازی + دانلود همه.
+                var showSortMenu by remember { mutableStateOf(false) }
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp),
-                    textAlign = TextAlign.Right
-                )
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = when {
+                            showFavoritesOnly -> "نشان‌شده‌ها: ${formatCount(filtered.size)}"
+                            query.isBlank() && activeTag == null -> "مجموع: ${formatCount(allPosts.size)}"
+                            else -> "نتیجه جستجو: ${formatCount(filtered.size)}"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = InkSoft,
+                        textAlign = TextAlign.Right
+                    )
+                    Spacer(Modifier.weight(1f))
+                    // مرتب‌سازی فهرست.
+                    Box {
+                        TextButton(
+                            onClick = { showSortMenu = true },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Sort,
+                                contentDescription = null,
+                                tint = InkSoft,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(sortMode.label, color = InkSoft, fontSize = 12.sp)
+                        }
+                        DropdownMenu(
+                            expanded = showSortMenu,
+                            onDismissRequest = { showSortMenu = false }
+                        ) {
+                            SortMode.values().forEach { mode ->
+                                DropdownMenuItem(
+                                    text = { Text(mode.label) },
+                                    onClick = {
+                                        sortMode = mode
+                                        showSortMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    // دانلود همه‌ی رمان‌های فیلترشده که هنوز دانلود نشده‌اند.
+                    val notDownloadedCount = filtered.count { it.fileUrl !in downloadedUrls }
+                    if (!downloadAllRunning && notDownloadedCount > 0) {
+                        TextButton(
+                            onClick = {
+                                downloadAllJob = scope.launch { downloadAll(filtered) }
+                            },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text("دانلود همه", color = RoseMain, fontSize = 12.sp)
+                        }
+                    }
+                }
+
+                // پیشرفت دانلود همه، با دکمه‌ی لغو.
+                if (downloadAllRunning) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LinearProgressIndicator(
+                            progress = if (downloadAllTotal > 0) {
+                                downloadAllDone.toFloat() / downloadAllTotal
+                            } else {
+                                0f
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = RoseMain,
+                            trackColor = PlumSurfaceHigh
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "دانلود همه: ${toPersianDigits(downloadAllDone)} از ${toPersianDigits(downloadAllTotal)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = InkSoft
+                        )
+                        IconButton(
+                            onClick = { downloadAllJob?.cancel() },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "لغو دانلود همه",
+                                tint = InkSoft,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
 
                 Spacer(Modifier.height(8.dp))
 
@@ -967,6 +1278,18 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                                     post = post,
                                     isDownloading = downloadingUrl == post.fileUrl,
                                     downloadProgress = downloadProgress[post.fileUrl],
+                                    isFavorite = post.fileUrl in favorites,
+                                    onToggleFavorite = {
+                                        val nowFavorite = post.fileUrl !in favorites
+                                        LibraryStore.setFavorite(context, post.fileUrl, nowFavorite)
+                                        favorites = if (nowFavorite) {
+                                            favorites + post.fileUrl
+                                        } else {
+                                            favorites - post.fileUrl
+                                        }
+                                    },
+                                    isDownloaded = post.fileUrl in downloadedUrls,
+                                    progress = readingProgress[post.fileUrl],
                                     onShowSummary = { selectedPost = post },
                                     onOpen = {
                                         scope.launch { openPost(post) }
@@ -1311,6 +1634,10 @@ private fun BookCard(
     post: Post,
     isDownloading: Boolean,
     downloadProgress: Float?,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    isDownloaded: Boolean,
+    progress: LibraryStore.ReadingProgress?,
     onShowSummary: () -> Unit,
     onOpen: () -> Unit,
 ) {
@@ -1340,14 +1667,34 @@ private fun BookCard(
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = titleText,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Ink,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.heightIn(min = 54.dp)
-                )
+                // عنوان + قلب نشان‌کردن.
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        text = titleText,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 54.dp)
+                    )
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) {
+                                Icons.Filled.Favorite
+                            } else {
+                                Icons.Outlined.Favorite
+                            },
+                            contentDescription = if (isFavorite) "حذف از نشان‌شده‌ها" else "نشان کردن",
+                            tint = if (isFavorite) RoseMain else InkSoft,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
 
                 Text(
                     text = snippetText,
@@ -1357,6 +1704,31 @@ private fun BookCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.heightIn(min = 40.dp)
                 )
+
+                // «دانلود شده» و «ادامه از صفحه‌ی…»؛ هرکدام که باشد نشان داده می‌شود.
+                if (isDownloaded || progress != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (isDownloaded) {
+                            Text(
+                                text = "✓ دانلود شده",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = GoldSoft
+                            )
+                        }
+                        if (progress != null) {
+                            val pageText = if (progress.totalPages > 0) {
+                                "ادامه از صفحه‌ی ${toPersianDigits(progress.page + 1)} از ${toPersianDigits(progress.totalPages)}"
+                            } else {
+                                "ادامه از صفحه‌ی ${toPersianDigits(progress.page + 1)}"
+                            }
+                            Text(
+                                text = pageText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = RoseMain
+                            )
+                        }
+                    }
+                }
 
                 // برچسب نوع فایل (PDF/BIN) + تگ‌ها در یک ردیف؛ بخش رنگی جلد
                 // برداشته شد تا رندر هر کارت سبک‌تر و اسکرول روان‌تر شود.
@@ -1650,6 +2022,14 @@ private fun UpdateSheet(
 @Composable
 private fun PostDetailsSheet(
     post: Post,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    fileSize: Long?,
+    isDownloaded: Boolean,
+    onDeleteDownloaded: () -> Unit,
+    progress: LibraryStore.ReadingProgress?,
+    onClearProgress: () -> Unit,
+    onShare: () -> Unit,
     onDismiss: () -> Unit,
     onRead: () -> Unit,
     onCopyLink: () -> Unit,
@@ -1698,6 +2078,57 @@ private fun PostDetailsSheet(
                 )
             }
 
+            Spacer(Modifier.height(10.dp))
+
+            // حجم فایل، قبل از دانلود؛ اگر هنوز خوانده نشده «در حال دریافت…».
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "حجم فایل:",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = InkSoft
+                )
+                Text(
+                    text = formatFileSize(fileSize),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Ink
+                )
+                if (isDownloaded) {
+                    Text(
+                        text = "· دانلود شده",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = GoldSoft
+                    )
+                }
+            }
+
+            // ادامه‌ی خواندن: اگر تا صفحه‌ای خوانده‌ای، اینجا نشان داده
+            // می‌شود و با «مطالعه» از همان صفحه باز می‌شود.
+            if (progress != null) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val pageText = if (progress.totalPages > 0) {
+                        "ادامه از صفحه‌ی ${toPersianDigits(progress.page + 1)} از ${toPersianDigits(progress.totalPages)}"
+                    } else {
+                        "ادامه از صفحه‌ی ${toPersianDigits(progress.page + 1)}"
+                    }
+                    Text(
+                        text = pageText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RoseMain,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onClearProgress) {
+                        Text("پاک کردن پیشرفت", color = InkSoft)
+                    }
+                }
+            }
+
             Spacer(Modifier.height(14.dp))
 
             Text(
@@ -1725,6 +2156,26 @@ private fun PostDetailsSheet(
                     modifier = Modifier.weight(1f)
                 )
 
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector = if (isFavorite) {
+                            Icons.Filled.Favorite
+                        } else {
+                            Icons.Outlined.Favorite
+                        },
+                        contentDescription = if (isFavorite) "حذف از نشان‌شده‌ها" else "نشان کردن",
+                        tint = if (isFavorite) RoseMain else InkSoft
+                    )
+                }
+
+                IconButton(onClick = onShare) {
+                    Icon(
+                        imageVector = Icons.Outlined.Share,
+                        contentDescription = "اشتراک‌گذاری رمان",
+                        tint = InkSoft
+                    )
+                }
+
                 TextButton(onClick = onCopyLink) {
                     Icon(
                         imageVector = Icons.Outlined.ContentCopy,
@@ -1734,6 +2185,24 @@ private fun PostDetailsSheet(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text("کپی لینک", color = InkSoft)
+                }
+            }
+
+            // حذف فایل دانلودشده برای خالی کردن حافظه.
+            if (isDownloaded) {
+                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    onClick = onDeleteDownloaded,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = null,
+                        tint = Color(0xFFCF6679),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("حذف فایل دانلودشده", color = Color(0xFFCF6679))
                 }
             }
         }
