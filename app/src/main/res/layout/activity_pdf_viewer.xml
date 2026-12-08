@@ -60,6 +60,15 @@
             android:textSize="16sp" />
 
         <ImageButton
+            android:id="@+id/btnBookmark"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/reader_bookmark"
+            android:src="@drawable/ic_bookmark"
+            app:tint="@color/text_primary" />
+
+        <ImageButton
             android:id="@+id/btnNight"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -88,7 +97,7 @@
 
     </LinearLayout>
 
-    <!-- راهنمای کوچک پایین صفحه -->
+    <!-- نشانگر صفحه؛ با زدن روی آن برگه‌ی ابزار مطالعه باز می‌شود -->
     <LinearLayout
         android:id="@+id/bottomPill"
         android:layout_width="wrap_content"
@@ -96,7 +105,9 @@
         android:layout_gravity="bottom|center_horizontal"
         android:layout_margin="14dp"
         android:background="@drawable/bg_reader_pill"
+        android:clickable="true"
         android:elevation="10dp"
+        android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="14dp"
@@ -112,13 +123,13 @@
             app:tint="@color/accent" />
 
         <TextView
+            android:id="@+id/tvPage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="7dp"
             android:fontFamily="@font/vazirmatn"
-            android:text="@string/reader_hint"
             android:textColor="@color/text_secondary"
-            android:textSize="11.5sp" />
+            android:textSize="12sp" />
 
     </LinearLayout>
 
