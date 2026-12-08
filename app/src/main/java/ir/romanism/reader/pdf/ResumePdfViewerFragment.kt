@@ -2,6 +2,7 @@ package ir.romanism.reader.pdf
 
 import androidx.pdf.ExperimentalPdfApi
 import androidx.pdf.PdfDocument
+import androidx.pdf.content.ExternalLink
 import androidx.pdf.view.PdfView
 import androidx.pdf.viewer.fragment.PdfViewerFragment
 
@@ -13,6 +14,15 @@ import androidx.pdf.viewer.fragment.PdfViewerFragment
  * می‌دهد و PdfView هم firstVisiblePage و scrollToPage دارد؛ و
  * onLoadDocumentSuccess هم تعداد کل صفحات را از PdfDocument می‌دهد.
  * onPdfViewCreated از API آزمایشی کتابخانه است، پس کلاس opt-in می‌شود.
+ *
+ * لینک‌های خارجی داخل PDF هرگز باز نمی‌شوند: onLinkClicked همیشه
+ * true برمی‌گرداند تا کتابخانه باز کردن پیش‌فرض لینک را انجام ندهد.
+ * لینک‌های داخلیِ خود PDF (پرش به صفحه‌ی دیگر) دست نمی‌خورند.
+ *
+ * نکته: تشخیص «ضربه برای پنهان کردن منو» را نمی‌شود روی خود PdfView
+ * گذاشت، چون فرگمنتِ کتابخانه هم یک OnTouchListener روی آن می‌گذارد و
+ * جایگزین کردنش ژست‌های خودش را خراب می‌کند؛ پس آن کار در
+ * PdfViewerActivity با dispatchTouchEvent انجام می‌شود.
  */
 @OptIn(ExperimentalPdfApi::class)
 class ResumePdfViewerFragment : PdfViewerFragment() {
@@ -20,12 +30,27 @@ class ResumePdfViewerFragment : PdfViewerFragment() {
     /** وقتی سند کامل لود شد (و تعداد صفحات معلوم شد) صدا زده می‌شود. */
     var onDocumentLoaded: ((totalPages: Int) -> Unit)? = null
 
+    /** وقتی صفحه‌ی دیده‌شده عوض شد؛ شماره‌ی صفحه از ۰. */
+    var onPageChanged: ((page: Int) -> Unit)? = null
+
     private var resumePdfView: PdfView? = null
     private var totalPages = 0
+    private var lastReportedPage = -1
 
     override fun onPdfViewCreated(view: PdfView) {
         super.onPdfViewCreated(view)
         resumePdfView = view
+        view.addOnViewportChangedListener { _, _, _, _ ->
+            val page = try {
+                view.firstVisiblePage
+            } catch (_: Exception) {
+                return@addOnViewportChangedListener
+            }
+            if (page != lastReportedPage) {
+                lastReportedPage = page
+                onPageChanged?.invoke(page)
+            }
+        }
     }
 
     override fun onLoadDocumentSuccess(document: PdfDocument) {
@@ -36,6 +61,14 @@ class ResumePdfViewerFragment : PdfViewerFragment() {
             0
         }
         onDocumentLoaded?.invoke(totalPages)
+    }
+
+    /**
+     * لینک خارجی (تلگرام، سایت، …) هرگز باز نمی‌شود. true یعنی «خودم
+     * رسیدگی کردم» و کتابخانه باز کردن پیش‌فرض را انجام نمی‌دهد.
+     */
+    override fun onLinkClicked(externalLink: ExternalLink): Boolean {
+        return true
     }
 
     /** شماره‌ی صفحه‌ی اولِ دیده‌شده، از ۰. */
