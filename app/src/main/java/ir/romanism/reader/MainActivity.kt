@@ -100,7 +100,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -111,6 +110,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -502,9 +502,10 @@ fun AppRoot() {
         if (showSpinner) loading = true
         error = null
 
-        // بنر کمپین را هم تازه می‌کنیم؛ اگر بنری نباشد یا دریافت نشود،
-        // بنر قبلی سر جایش می‌ماند.
-        PostsRepository.fetchBanner()?.let { banner = it }
+        // بنر کمپین را هم تازه می‌کنیم؛ اگر بنر حذف شده باشد، با همین
+        // لود پاک می‌شود. اگر دریافت بنر به‌خاطر خطای شبکه ناموفق باشد
+        // هم بنر برای همین نشست می‌رود و با لود بعدی برمی‌گردد.
+        banner = PostsRepository.fetchBanner()
 
         try {
             val fresh = PostsRepository.fetchPosts(context)
@@ -775,6 +776,7 @@ fun AppRoot() {
                         val scrollbarWidth = 20.dp
                         FastScroller(
                             state = gridState,
+                            trackHeightDp = maxHeight,
                             modifier = Modifier
                                 .offset {
                                     IntOffset(
@@ -785,6 +787,7 @@ fun AppRoot() {
                                 .fillMaxHeight()
                                 .width(scrollbarWidth)
                         )
+                    }
                     }
                 }
             }
@@ -933,11 +936,11 @@ private fun SearchField(
 @Composable
 private fun FastScroller(
     state: LazyGridState,
+    trackHeightDp: Dp,
     modifier: Modifier = Modifier,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
-    var trackHeightPx by remember { mutableStateOf(0) }
 
     val layoutInfo = state.layoutInfo
     val visibleItems = layoutInfo.visibleItemsInfo
@@ -954,7 +957,8 @@ private fun FastScroller(
     val firstVisible = visibleItems.firstOrNull()
     val scrolled = if (firstVisible == null) 0f
         else (firstVisible.index / 2) * avgRowHeight - firstVisible.offset.y.toFloat()
-    val trackHeight = trackHeightPx.toFloat()
+    // ارتفاع نوار از BoxWithConstraints می‌آید؛ همان ارتفاع گرید است.
+    val trackHeight = with(density) { trackHeightDp.toPx() }
     val minThumb = with(density) { 48.dp.toPx() }
     val thumbHeight = if (trackHeight <= 0f || totalHeight <= 0f) 0f
         else (viewportHeight / totalHeight * trackHeight).coerceIn(minThumb, trackHeight)
@@ -974,7 +978,6 @@ private fun FastScroller(
 
     Box(
         modifier = modifier
-            .onSizeChanged { trackHeightPx = it.height }
             .draggable(
                 orientation = Orientation.Vertical,
                 state = dragState
