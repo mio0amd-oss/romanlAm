@@ -8,7 +8,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -27,14 +29,16 @@ class UpdateCheckWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            val latest = PostsRepository.fetchLatestRelease() ?: return Result.success()
+            // اگر سرور در دسترس نبود، بی‌صدا رد نمی‌کنیم؛ دوباره تلاش
+            // می‌شود تا خبر آپدیت گم نشود.
+            val latest = PostsRepository.fetchLatestRelease() ?: return Result.retry()
             val installed = installedVersionCode(applicationContext)
             if (latest.versionCode > installed) {
                 postUpdateNotification(applicationContext, latest.versionName)
             }
             Result.success()
         } catch (_: Exception) {
-            Result.success()
+            Result.retry()
         }
     }
 
@@ -66,6 +70,7 @@ class UpdateCheckWorker(
 
     companion object {
         const val UNIQUE_WORK_NAME = "romanism-update-check"
+        const val UNIQUE_SOON_WORK_NAME = "romanism-update-check-soon"
         const val UPDATE_NOTIFICATION_ID = 1001
 
         fun enqueue(context: Context) {
@@ -78,6 +83,29 @@ class UpdateCheckWorker(
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 UNIQUE_WORK_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
+                request
+            )
+        }
+
+        /**
+         * بررسی یک‌باره‌ی زودهنگام (۱ دقیقه بعد از باز شدن برنامه): کار
+         * دوره‌ای ۲۴ ساعته اولین اجراش را زود انجام نمی‌دهد و خبر آپدیت
+        * دیر می‌رسید. هر بار که برنامه باز می‌شود دوباره زمان‌بندی
+        * می‌شود (REPLACE)، پس حدود ۱ دقیقه بعد از آخرین باز شدن برنامه
+        * (حتی اگر بسته شده باشد) اجرا می‌شود و اگر نسخه‌ی تازه‌ای باشد
+        * نوتیفیکیشن می‌فرستد. اگر نسخه‌ی تازه‌ای نباشد، هیچی نمی‌فرستد.
+        */
+        fun enqueueSoon(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            val request = OneTimeWorkRequestBuilder<UpdateCheckWorker>()
+                .setInitialDelay(1, TimeUnit.MINUTES)
+                .setConstraints(constraints)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                UNIQUE_SOON_WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
                 request
             )
         }
