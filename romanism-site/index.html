@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>romanismm | کتابخانه رمانی</title>
+<meta name="description" content="کتابخانه رمانی رمانیسم؛ جستجو و دانلود رمان‌های کانال رمانیسم">
+<meta name="theme-color" content="#f6f3ee" id="themeColor">
+<link rel="icon" href="cat.webp">
+<script>
+/* Apply saved/system theme before first paint (no flash). */
+(function(){try{var t=localStorage.getItem('romanism-theme');
+if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.dataset.theme=t;
+var l=localStorage.getItem('romanism-layout');
+if(['row','full','grid'].indexOf(l)>-1)document.documentElement.dataset.layout=l;
+}catch(e){document.documentElement.dataset.theme='light';}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ee; --bg2:#efe9df; --surface:#fffdf9; --surface2:#f3eee5;
+  --text:#26221c; --muted:#7a7264; --line:#e5ddcf;
+  --accent:#8a5a2b; --accent2:#b07a3f; --accent-soft:#f0e2cf; --on-accent:#fffaf2;
+  --chip:#efe8db; --shadow:0 10px 30px rgba(90,64,32,.10); --shadow-sm:0 4px 14px rgba(90,64,32,.08);
+  --radius:20px; --ease:cubic-bezier(.22,.9,.28,1);
+}
+html[data-theme="dark"]{
+  --bg:#0d0f13; --bg2:#12151c; --surface:#171b23; --surface2:#1e242f;
+  --text:#f2efe9; --muted:#9aa3b2; --line:#262d3a;
+  --accent:#d9a45b; --accent2:#e8bc7d; --accent-soft:#2c2417; --on-accent:#211806;
+  --chip:#202633; --shadow:0 12px 32px rgba(0,0,0,.45); --shadow-sm:0 4px 14px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Vazirmatn",Tahoma,system-ui,sans-serif;background:
+  radial-gradient(900px 420px at 85% -80px,var(--accent-soft),transparent 60%),var(--bg);
+  color:var(--text);min-height:100dvh}
+body.ready,body.ready *{transition:background-color .45s var(--ease),color .35s var(--ease),border-color .45s var(--ease),box-shadow .45s var(--ease)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:active{transform:scale(.965)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 56px}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+.header-in{max-width:1120px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.cat{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;
+  border:2px solid var(--accent-soft);box-shadow:var(--shadow-sm)}
+.brand{flex:1;min-width:0}
+.brand h1{margin:0;font-size:1.25rem;font-weight:900;line-height:1.25}
+.brand p{margin:1px 0 0;color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{flex:none;width:44px;height:44px;border-radius:16px;display:grid;place-items:center;
+  background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);font-size:1.15rem;
+  transition:transform .25s var(--ease),background-color .3s,box-shadow .3s}
+.icon-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.settings-btn{flex:none;height:44px;padding:0 16px;border-radius:16px;font-weight:700;font-size:.9rem;
+  background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);
+  transition:transform .25s var(--ease),background-color .3s,box-shadow .3s}
+.settings-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+
+/* ---------- hero / controls ---------- */
+.hero{padding:26px 2px 6px}
+.hero h2{margin:0 0 6px;font-size:clamp(1.5rem,5vw,2.2rem);font-weight:900;line-height:1.35}
+.hero p{margin:0;color:var(--muted);line-height:1.9;font-size:.95rem}
+.search-wrap{position:relative;margin-top:58px}
+.search-cat{position:absolute;bottom:calc(100% - 12px);left:50%;transform:translateX(-50%);width:190px;height:auto;pointer-events:none;user-select:none;z-index:2;filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))}50%{transform:translateY(-3px)}}
+@media(min-width:760px){.search-wrap{margin-top:64px}}
+.search-row{display:flex;gap:10px;flex-wrap:wrap}
+.search{flex:1 1 240px;display:flex;align-items:center;gap:9px;background:var(--surface);
+  border:1px solid var(--line);border-radius:18px;padding:0 16px;height:54px;box-shadow:var(--shadow-sm);
+  transition:border-color .3s,box-shadow .3s,transform .25s var(--ease)}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.search input{flex:1;border:0;background:none;outline:none;font-size:1rem;min-width:0}
+.search input::placeholder{color:var(--muted)}
+.sort{height:54px;border-radius:18px;border:1px solid var(--line);background:var(--surface);
+  padding:0 14px;font-weight:600;box-shadow:var(--shadow-sm);cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 16px;border-radius:999px;background:var(--chip);color:var(--muted);
+  font-size:.88rem;font-weight:600;border:1px solid transparent;
+  transition:transform .25s var(--ease),background-color .3s,color .3s,box-shadow .3s}
+.chip:hover{transform:translateY(-1px)}
+.chip.on{background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-sm)}
+.count{color:var(--muted);font-size:.88rem;margin:12px 2px 0}
+
+/* ---------- novel list / layouts ---------- */
+.list{display:grid;gap:14px;margin-top:16px}
+html[data-layout="grid"] .list{grid-template-columns:repeat(2,1fr)}
+@media(min-width:760px){html[data-layout="grid"] .list{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1020px){html[data-layout="grid"] .list{grid-template-columns:repeat(4,1fr)}}
+html[data-layout="row"] .list,html[data-layout="full"] .list{grid-template-columns:1fr}
+@media(min-width:900px){html[data-layout="full"] .list{grid-template-columns:repeat(2,1fr)}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow-sm);overflow:hidden;display:flex;flex-direction:column;
+  animation:rise .5s var(--ease) both;transition:transform .3s var(--ease),box-shadow .3s,background-color .45s,border-color .45s}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cover{height:104px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:12px 14px;color:#fff;
+  background:linear-gradient(135deg,hsl(var(--hue) 42% 42%),hsl(calc(var(--hue) + 40) 48% 30%))}
+html[data-theme="dark"] .cover{background:linear-gradient(135deg,hsl(var(--hue) 36% 30%),hsl(calc(var(--hue) + 40) 40% 20%))}
+.cover .initial{font-size:2rem;font-weight:900;line-height:1;opacity:.92}
+.code{font-size:.72rem;font-weight:700;background:rgba(255,255,255,.22);padding:3px 9px;border-radius:999px;backdrop-filter:blur(4px)}
+.card-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{margin:0;font-size:1.02rem;font-weight:800;line-height:1.6}
+.author{color:var(--muted);font-size:.85rem}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:.74rem;font-weight:600;background:var(--accent-soft);color:var(--accent);
+  padding:3px 10px;border-radius:999px;cursor:pointer;transition:transform .2s var(--ease),background-color .3s}
+.tag:hover{transform:translateY(-1px)}
+.summary{color:var(--muted);font-size:.88rem;line-height:1.95;margin:0;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.summary.open{display:block}
+.card-actions{margin-top:auto;display:flex;gap:8px;align-items:center;padding-top:6px}
+.dl{flex:1;text-align:center;text-decoration:none;font-weight:800;font-size:.92rem;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);
+  padding:12px;border-radius:16px;box-shadow:var(--shadow-sm);
+  transition:transform .25s var(--ease),box-shadow .3s,filter .3s}
+.dl:hover{transform:translateY(-1px);filter:brightness(1.05);box-shadow:var(--shadow)}
+.dl:active{transform:scale(.97)}
+.more-btn{padding:12px 14px;border-radius:16px;background:var(--surface2);font-weight:700;font-size:.88rem;color:var(--muted);
+  transition:transform .25s var(--ease),background-color .3s,color .3s}
+.more-btn:hover{color:var(--text)}
+
+/* row layout: compact horizontal */
+html[data-layout="row"] .card{flex-direction:row}
+html[data-layout="row"] .cover{width:86px;height:auto;flex-direction:column;align-items:flex-start}
+html[data-layout="row"] .summary{-webkit-line-clamp:2}
+html[data-layout="row"] .dl{flex:none;padding:11px 22px}
+@media(max-width:480px){html[data-layout="row"] .cover{width:64px}html[data-layout="row"] .cover .initial{font-size:1.4rem}}
+/* full layout: roomier */
+html[data-layout="full"] .cover{height:140px}
+html[data-layout="full"] .card h3{font-size:1.2rem}
+html[data-layout="full"] .summary{-webkit-line-clamp:5}
+
+.more-wrap{text-align:center;margin-top:26px}
+.more-all{padding:14px 38px;border-radius:18px;font-weight:800;background:var(--surface);
+  border:1px solid var(--line);box-shadow:var(--shadow-sm);
+  transition:transform .25s var(--ease),box-shadow .3s}
+.more-all:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+
+/* states */
+.state{text-align:center;padding:64px 20px;color:var(--muted);line-height:2}
+.state .big{font-size:2.6rem;display:block;margin-bottom:8px}
+.state button{margin-top:14px;padding:12px 30px;border-radius:16px;font-weight:800;
+  background:var(--accent);color:var(--on-accent);transition:transform .25s var(--ease)}
+.skel{border-radius:var(--radius);height:250px;border:1px solid var(--line);
+  background:linear-gradient(100deg,var(--surface2) 40%,var(--surface) 50%,var(--surface2) 60%);
+  background-size:200% 100%;animation:shimmer 1.3s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+/* ---------- display-settings sheet ---------- */
+.sheet-back{position:fixed;inset:0;z-index:50;background:rgba(10,8,5,.45);backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;transition:opacity .35s var(--ease)}
+.sheet-back.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:51;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;
+  background:var(--surface);border:1px solid var(--line);border-bottom:0;
+  border-radius:28px 28px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));
+  transform:translateY(105%);transition:transform .45s var(--ease);box-shadow:var(--shadow);
+  max-height:92dvh;overflow-y:auto}
+.sheet.open{transform:none}
+@media(min-width:640px){.sheet{bottom:24px;border-radius:28px;border-bottom:1px solid var(--line)}}
+.grab{width:44px;height:5px;border-radius:99px;background:var(--line);margin:2px auto 16px}
+.sheet h2{margin:0 0 18px;font-size:1.15rem;font-weight:900}
+.sheet h4{margin:18px 0 10px;font-size:.92rem;font-weight:800;color:var(--muted)}
+.seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;padding:11px;border-radius:12px;font-weight:700;color:var(--muted);
+  transition:background-color .3s,color .3s,transform .25s var(--ease),box-shadow .3s}
+.seg button.on{background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-sm)}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:right;padding:16px;margin-bottom:10px;
+  background:var(--surface2);border:2px solid var(--line);border-radius:20px;
+  transition:border-color .3s,background-color .3s,transform .25s var(--ease)}
+.opt:hover{transform:translateY(-1px)}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.opt .label{flex:1;font-weight:800}
+.opt .radio{width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);flex:none;
+  display:grid;place-items:center;transition:border-color .3s}
+.opt .radio::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--accent);
+  transform:scale(0);transition:transform .3s var(--ease)}
+.opt.on .radio{border-color:var(--accent)}
+.opt.on .radio::after{transform:scale(1)}
+.preview{flex:none;width:104px;height:64px;border-radius:12px;background:var(--surface);
+  border:1px solid var(--line);padding:8px;display:flex;gap:6px;overflow:hidden}
+.preview i{display:block;border-radius:6px;background:var(--line)}
+.preview .a{background:var(--accent);opacity:.75}
+.pv-row{flex-direction:column}.pv-row i{height:12px;width:100%}
+.pv-full{flex-direction:column}.pv-full i{width:100%}.pv-full .a{height:24px}.pv-full i:last-child{height:8px;width:60%}
+.pv-grid i{flex:1;height:100%}
+.confirm{width:100%;padding:16px;border-radius:18px;font-weight:900;font-size:1rem;margin-top:8px;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);
+  box-shadow:var(--shadow-sm);transition:transform .25s var(--ease),filter .3s}
+.confirm:hover{filter:brightness(1.05)}
+
+/* ---------- update-choice modal ---------- */
+.modal-back{position:fixed;inset:0;z-index:60;background:rgba(10,8,5,.5);backdrop-filter:blur(4px);
+  opacity:0;pointer-events:none;transition:opacity .35s var(--ease)}
+.modal-back.open{opacity:1;pointer-events:auto}
+.modal{position:fixed;z-index:61;left:16px;right:16px;bottom:16px;margin:0 auto;max-width:480px;
+  background:var(--surface);border:1px solid var(--line);border-radius:28px;
+  padding:26px 22px calc(22px + env(safe-area-inset-bottom));box-shadow:var(--shadow);
+  opacity:0;transform:translateY(28px) scale(.97);pointer-events:none;
+  transition:opacity .4s var(--ease),transform .45s var(--ease);text-align:center}
+.modal.open{opacity:1;transform:none;pointer-events:auto}
+@media(min-width:640px){.modal{bottom:auto;top:50%;transform:translateY(calc(-50% + 28px)) scale(.97)}
+  .modal.open{transform:translateY(-50%)}}
+.modal .m-cat{width:104px;height:auto;margin:-64px auto 4px;display:block;pointer-events:none;
+  filter:drop-shadow(0 8px 12px rgba(0,0,0,.2))}
+.modal h2{margin:6px 0 8px;font-size:1.3rem;font-weight:900}
+.modal p{margin:0;color:var(--muted);line-height:2;font-size:.95rem}
+.modal ul{list-style:none;margin:16px 0 20px;padding:0;display:grid;gap:8px;text-align:right}
+.modal li{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:600;font-size:.92rem}
+.modal .m-actions{display:flex;gap:10px}
+.modal .m-new{flex:1.4;padding:16px;border-radius:18px;font-weight:900;font-size:1rem;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);
+  box-shadow:var(--shadow-sm);transition:transform .25s var(--ease),filter .3s}
+.modal .m-new:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.modal .m-old{flex:1;padding:16px;border-radius:18px;font-weight:800;background:var(--surface2);
+  border:1px solid var(--line);color:var(--muted);transition:transform .25s var(--ease),color .3s,background-color .3s}
+.modal .m-old:hover{color:var(--text);transform:translateY(-1px)}
+
+footer{border-top:1px solid var(--line);margin-top:44px;padding:22px 4px 0;color:var(--muted);
+  font-size:.85rem;line-height:2;text-align:center}
+footer a{color:var(--accent);font-weight:700;text-decoration:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-in">
+    <div class="brand">
+      <h1>کتابخانه رمانی</h1>
+      <p id="brandSub">romanismm · در حال بارگذاری رمان‌ها…</p>
+    </div>
+    <button class="settings-btn" id="openSettings" type="button">⚙️ تنظیم نمایش</button>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="تغییر تم روشن و مشکی">🌙</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h2>رمان بعدی‌ت رو پیدا کن 📖</h2>
+    <p>همه رمان‌های کانال رمانیسم، یکجا؛ با جستجو بر اساس اسم و نویسنده، فیلتر ژانر و دانلود مستقیم PDF.</p>
+    <div class="search-wrap">
+      <img class="search-cat" src="cat-sleep.webp" alt="" aria-hidden="true">
+      <div class="search-row">
+        <label class="search">🔍<input id="search" type="search" placeholder="جستجوی رمان یا نویسنده…" autocomplete="off"></label>
+        <select class="sort" id="sort" aria-label="مرتب‌سازی">
+          <option value="new">جدیدترین</option>
+          <option value="old">قدیمی‌ترین</option>
+          <option value="name">نام (الفبا)</option>
+        </select>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <p class="count" id="count"></p>
+  </section>
+
+  <section class="list" id="list" aria-live="polite"></section>
+  <div class="more-wrap" id="moreWrap" hidden>
+    <button class="more-all" id="moreAll" type="button">نمایش بیشتر</button>
+  </div>
+
+  <footer>
+    این سایت از نظر حقوقی متعلق به <a href="https://splus.ir/romanismm" target="_blank" rel="noopener">splus.ir/romanismm</a> است.
+    تمام محتوای موجود صرفاً جهت دسترسی آسان‌تر مخاطبین کانال ارائه شده است.
+  </footer>
+</main>
+
+<!-- تنظیم نمایش -->
+<div class="sheet-back" id="sheetBack"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="تنظیم نمایش">
+  <div class="grab"></div>
+  <h2>تنظیم نمایش</h2>
+
+  <h4>تم سایت</h4>
+  <div class="seg" id="themeSeg">
+    <button type="button" data-theme-choice="light">☀️ روشن</button>
+    <button type="button" data-theme-choice="dark">🌙 مشکی</button>
+  </div>
+
+  <h4>چیدمان رمان‌ها</h4>
+  <button class="opt" type="button" data-layout-choice="row">
+    <span class="preview pv-row"><i class="a"></i><i></i><i></i></span>
+    <span class="label">ردیفی</span><span class="radio"></span>
+  </button>
+  <button class="opt" type="button" data-layout-choice="full">
+    <span class="preview pv-full"><i class="a"></i><i></i><i></i></span>
+    <span class="label">کارت کامل</span><span class="radio"></span>
+  </button>
+  <button class="opt" type="button" data-layout-choice="grid">
+    <span class="preview pv-grid"><i class="a"></i><i></i></span>
+    <span class="label">شبکه‌ای</span><span class="radio"></span>
+  </button>
+
+  <h4>نسخه سایت</h4>
+  <div class="seg" id="versionSeg">
+    <button type="button" data-version-choice="new">✨ جدید</button>
+    <button type="button" data-version-choice="old">قبلی</button>
+  </div>
+
+  <button class="confirm" id="confirmSettings" type="button">تایید</button>
+</div>
+
+<!-- انتخاب نسخه -->
+<div class="modal-back" id="modalBack"></div>
+<div class="modal" id="versionModal" role="dialog" aria-modal="true" aria-label="سایت آپدیت شده">
+  <img class="m-cat" src="cat-live.webp" alt="" aria-hidden="true">
+  <h2>سایت آپدیت شده ✨</h2>
+  <p>ظاهر سایت رمانیسم تازه شده؛ کدوم نسخه رو می‌خوای ببینی؟ انتخابت ذخیره می‌شه و هر وقت خواستی از «تنظیم نمایش» می‌تونی عوضش کنی.</p>
+  <ul>
+    <li>🌙 تم مشکی و روشن</li>
+    <li>⚙️ تنظیم نمایش: ردیفی، کارت کامل یا شبکه‌ای</li>
+    <li>🔍 جستجو و فیلتر ژانر سریع‌تر</li>
+  </ul>
+  <div class="m-actions">
+    <button class="m-new" id="chooseNew" type="button">نسخه جدید</button>
+    <button class="m-old" id="chooseOld" type="button">نسخه قبلی</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* آدرس نسخه قبلی سایت — در دیپلوی نهایی: "/old" */
+var OLD_VERSION_URL = "https://romanism.ir/?v=old";
+var POSTS_URL = "https://raw.githubusercontent.com/binerri/chanel-files/main/posts.json";
+var PAGE = 60;
+
+/* ---------------- parsing (pure; also unit-tested in node) ---------------- */
+function cleanTitle(fileName) {
+  return String(fileName || "")
+    .replace(/\.pdf$/i, "")
+    .replace(/@romanismm/gi, "")
+    .replace(/\s+/g, " ")
+    .trim() || "بدون نام";
+}
+function tagText(s) { /* "#ناشناس_بی‌احساس" -> "ناشناس بی‌احساس" */
+  return String(s || "").replace(/#/g, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+}
+function fieldLine(desc, labels) {
+  for (var i = 0; i < labels.length; i++) {
+    var m = desc.match(new RegExp(labels[i] + "\\s*[:：]?\\s*([^\\n]*)"));
+    if (m && m[1].trim()) return m[1].trim();
+  }
+  return "";
+}
+function parsePost(p) {
+  var desc = String(p.description || "");
+  var authorRaw = fieldLine(desc, ["نویسندگان", "نویسنده", "مترجم", "ترجمه"]);
+  var author = tagText(authorRaw.replace(/\([^)]*\)/g, " ")).split(/\s{2,}/)[0].trim();
+  var genreRaw = fieldLine(desc, ["ژانر"]);
+  var genres = [];
+  (genreRaw.match(/#[^\s#]+/g) || []).forEach(function (g) {
+    var name = tagText(g).replace(/‌/g, " ").replace(/\s+/g, " ")
+      .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")
+      .replace(/^صحنهدار$/, "صحنه دار").trim();
+    if (name && genres.indexOf(name) === -1) genres.push(name);
+  });
+  var summary = "";
+  var sm = desc.match(/خلاصه\s*[:：]?\s*\n?([\s\S]*)$/);
+  if (sm) summary = sm[1];
+  else summary = desc.replace(/^[^\n]*(رمان|نویسنده|ژانر)[^\n]*$/gm, "");
+  summary = summary
+    .replace(/#[^\s#]+/g, " ")
+    .replace(/[·•\-–—]{4,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return {
+    code: p.code, title: cleanTitle(p.file_name), author: author,
+    genres: genres, summary: summary, url: p.file_url || "#"
+  };
+}
+function normalizeFa(s) {
+  return String(s || "").toLowerCase()
+    .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/‌/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { cleanTitle: cleanTitle, parsePost: parsePost, normalizeFa: normalizeFa };
+}
+
+/* ---------------- app ---------------- */
+if (typeof document !== "undefined") (function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var listEl = $("list"), countEl = $("count"), chipsEl = $("chips");
+  var all = [], filtered = [], shown = PAGE, genre = "", query = "", sortBy = "new";
+  if (!document.documentElement.dataset.layout) document.documentElement.dataset.layout = "grid";
+
+  /* theme */
+  function applyTheme(t, save) {
+    document.documentElement.dataset.theme = t;
+    $("themeBtn").textContent = t === "dark" ? "☀️" : "🌙";
+    $("themeColor").content = t === "dark" ? "#0d0f13" : "#f6f3ee";
+    document.querySelectorAll("[data-theme-choice]").forEach(function (b) {
+      b.classList.toggle("on", b.dataset.themeChoice === t);
+    });
+    if (save) try { localStorage.setItem("romanism-theme", t); } catch (e) {}
+  }
+  applyTheme(document.documentElement.dataset.theme || "light", false);
+  $("themeBtn").onclick = function () {
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+  };
+
+  /* display-settings sheet */
+  function applyLayout(l, save) {
+    document.documentElement.dataset.layout = l;
+    document.querySelectorAll("[data-layout-choice]").forEach(function (b) {
+      b.classList.toggle("on", b.dataset.layoutChoice === l);
+    });
+    if (save) try { localStorage.setItem("romanism-layout", l); } catch (e) {}
+  }
+  applyLayout(document.documentElement.dataset.layout, false);
+  function openSheet(open) {
+    $("sheet").classList.toggle("open", open);
+    $("sheetBack").classList.toggle("open", open);
+    document.body.style.overflow = open ? "hidden" : "";
+  }
+  $("openSettings").onclick = function () { openSheet(true); };
+  $("sheetBack").onclick = function () { openSheet(false); };
+  $("confirmSettings").onclick = function () { openSheet(false); };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") openSheet(false); });
+  document.querySelectorAll("[data-layout-choice]").forEach(function (b) {
+    b.onclick = function () { applyLayout(b.dataset.layoutChoice, true); }; /* live preview */
+  });
+  document.querySelectorAll("[data-theme-choice]").forEach(function (b) {
+    b.onclick = function () { applyTheme(b.dataset.themeChoice, true); };
+  });
+
+  /* version choice (new / old) */
+  function storedVersion() {
+    try { return localStorage.getItem("romanism-version"); } catch (e) { return null; }
+  }
+  function markVersion(v) {
+    document.querySelectorAll("[data-version-choice]").forEach(function (b) {
+      b.classList.toggle("on", b.dataset.versionChoice === v);
+    });
+  }
+  function saveVersion(v) {
+    try { localStorage.setItem("romanism-version", v); } catch (e) {}
+    markVersion(v);
+  }
+  function goOld() { saveVersion("old"); location.href = OLD_VERSION_URL; }
+  (function initVersion() {
+    var params = new URLSearchParams(location.search);
+    if (params.get("reset") === "1") {
+      try { localStorage.removeItem("romanism-version"); } catch (e) {}
+    }
+    if (params.get("v") === "new") saveVersion("new"); /* راه برگشت از نسخه قبلی */
+    var v = storedVersion();
+    markVersion(v === "old" ? "old" : "new"); /* فقط نمایش؛ ذخیره فقط با انتخاب کاربر */
+    if (v === "old" && params.get("reset") !== "1" && params.get("v") !== "new") {
+      location.href = OLD_VERSION_URL;
+      return;
+    }
+    if (!v || params.get("reset") === "1") {
+      setTimeout(function () {
+        $("modalBack").classList.add("open");
+        $("versionModal").classList.add("open");
+        document.body.style.overflow = "hidden";
+        $("chooseNew").focus();
+      }, 450);
+    }
+  })();
+  $("chooseNew").onclick = function () {
+    saveVersion("new");
+    $("modalBack").classList.remove("open");
+    $("versionModal").classList.remove("open");
+    document.body.style.overflow = "";
+  };
+  $("chooseOld").onclick = goOld;
+  document.querySelectorAll("[data-version-choice]").forEach(function (b) {
+    b.onclick = function () {
+      if (b.dataset.versionChoice === "old") goOld();
+      else saveVersion("new");
+    };
+  });
+
+  /* rendering */
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function card(n, i) {
+    var hue = (Number(n.code) * 47) % 360;
+    var tags = n.genres.slice(0, 4).map(function (g) {
+      return '<button type="button" class="tag" data-genre="' + esc(g) + '">' + esc(g) + "</button>";
+    }).join("");
+    return '<article class="card" style="--hue:' + hue + ";animation-delay:" + Math.min(i, 12) * 35 + 'ms">' +
+      '<div class="cover"><span class="initial">' + esc(n.title.charAt(0)) + '</span>' +
+      '<span class="code">کد ' + esc(n.code) + "</span></div>" +
+      '<div class="card-body"><h3>' + esc(n.title) + "</h3>" +
+      (n.author ? '<div class="author">✍️ ' + esc(n.author) + "</div>" : "") +
+      (tags ? '<div class="tags">' + tags + "</div>" : "") +
+      (n.summary ? '<p class="summary">' + esc(n.summary) + "</p>" : "") +
+      '<div class="card-actions">' +
+      '<a class="dl" href="' + esc(n.url) + '" target="_blank" rel="noopener">⬇️ دانلود PDF</a>' +
+      (n.summary.length > 180 ? '<button type="button" class="more-btn">بیشتر</button>' : "") +
+      "</div></div></article>";
+  }
+  function render() {
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="state" style="grid-column:1/-1"><span class="big">🐱</span>' +
+        "رمانی با این مشخصات پیدا نشد.<br>یه اسم یا ژانر دیگه رو امتحان کن.</div>";
+    } else {
+      listEl.innerHTML = filtered.slice(0, shown).map(card).join("");
+    }
+    countEl.textContent = filtered.length
+      ? filtered.length.toLocaleString("fa-IR") + " رمان" + (genre ? " در ژانر «" + genre + "»" : "")
+      : "";
+    $("moreWrap").hidden = shown >= filtered.length;
+    listEl.querySelectorAll(".more-btn").forEach(function (b) {
+      b.onclick = function () {
+        var s = b.closest(".card").querySelector(".summary");
+        var open = s.classList.toggle("open");
+        b.textContent = open ? "کمتر" : "بیشتر";
+      };
+    });
+    listEl.querySelectorAll(".tag").forEach(function (b) {
+      b.onclick = function () { setGenre(b.dataset.genre); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    });
+  }
+  function applyFilters() {
+    var q = normalizeFa(query);
+    filtered = all.filter(function (n) {
+      if (genre && n.genres.indexOf(genre) === -1) return false;
+      if (q && normalizeFa(n.title + " " + n.author).indexOf(q) === -1) return false;
+      return true;
+    });
+    filtered.sort(function (a, b) {
+      if (sortBy === "old") return a.code - b.code;
+      if (sortBy === "name") return a.title.localeCompare(b.title, "fa");
+      return b.code - a.code;
+    });
+    shown = PAGE;
+    render();
+  }
+  function setGenre(g) {
+    genre = genre === g ? "" : g;
+    chipsEl.querySelectorAll(".chip").forEach(function (c) {
+      c.classList.toggle("on", c.dataset.genre === genre);
+    });
+    applyFilters();
+  }
+  function buildChips() {
+    var counts = {};
+    all.forEach(function (n) { n.genres.forEach(function (g) { counts[g] = (counts[g] || 0) + 1; }); });
+    var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 14);
+    chipsEl.innerHTML = '<button type="button" class="chip on" data-genre="">همه</button>' +
+      top.map(function (g) {
+        return '<button type="button" class="chip" data-genre="' + esc(g) + '">' + esc(g) + "</button>";
+      }).join("");
+    chipsEl.querySelectorAll(".chip").forEach(function (c) {
+      c.onclick = function () { setGenre(c.dataset.genre); };
+    });
+  }
+
+  var debounce;
+  $("search").addEventListener("input", function (e) {
+    clearTimeout(debounce);
+    debounce = setTimeout(function () { query = e.target.value; applyFilters(); }, 160);
+  });
+  $("sort").onchange = function (e) { sortBy = e.target.value; applyFilters(); };
+  $("moreAll").onclick = function () { shown += PAGE; render(); };
+
+  /* load */
+  function load() {
+    listEl.innerHTML = Array(6).fill('<div class="skel"></div>').join("");
+    fetch(POSTS_URL).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (posts) {
+      all = posts.map(parsePost);
+      $("brandSub").textContent = "romanismm · " + all.length.toLocaleString("fa-IR") + " رمان";
+      buildChips();
+      applyFilters();
+    }).catch(function () {
+      $("brandSub").textContent = "romanismm · کتابخانه رمانی";
+      listEl.innerHTML = '<div class="state" style="grid-column:1/-1"><span class="big">😿</span>' +
+        'لیست رمان‌ها لود نشد؛ اتصالت رو چک کن.<br><button type="button" id="retry">تلاش دوباره</button></div>';
+      $("retry").onclick = load;
+    });
+  }
+  load();
+  requestAnimationFrame(function () { document.body.classList.add("ready"); });
+})();
+</script>
+</body>
+</html>

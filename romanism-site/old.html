@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="romanismm - کتابخانه رمانی آرشیو قابل دانلود">
+
+<meta name="referrer" content="no-referrer">
+<title>romanismm | کتابخانه رمانی</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<style>
+:root{--ink:#2b2d42;--muted:#6c6f85;--coral:#ff6b6b;--sun:#ffb703;--mint:#2ec4b6;--sky:#38bdf8;--violet:#8b5cf6;--pink:#ff5fa2;--line:rgba(43,45,66,.09);--r:20px;--ease:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.34,1.56,.64,1)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Vazirmatn','Tahoma','Segoe UI',Arial,sans-serif;color:var(--ink);line-height:1.9;min-height:100vh;overflow-x:hidden;background:linear-gradient(135deg,#fff4e6 0%,#ffe9f3 38%,#e6f4ff 72%,#e8fff6 100%) fixed}
+body::before,body::after{content:'';position:fixed;z-index:0;border-radius:50%;filter:blur(60px);opacity:.55;pointer-events:none;animation:drift 18s ease-in-out infinite alternate}
+body::before{width:380px;height:380px;background:#ffd166;top:-120px;right:-100px}
+body::after{width:420px;height:420px;background:#8ee4f5;bottom:-140px;left:-120px;animation-delay:-9s}
+@keyframes drift{to{transform:translate(40px,60px) scale(1.15)}}
+.dots{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(rgba(43,45,66,.07) 1.2px,transparent 1.3px);background-size:22px 22px}
+.deco{position:fixed;z-index:1;font-size:26px;opacity:.55;pointer-events:none;animation:floaty 7s ease-in-out infinite}
+.d1{top:14%;left:5%}.d2{top:30%;right:4%;animation-delay:-2s}.d3{top:62%;left:3%;animation-delay:-4s}.d4{top:78%;right:5%;animation-delay:-1s}.d5{top:46%;left:92%;animation-delay:-5s}
+@keyframes floaty{50%{transform:translateY(-16px) rotate(8deg)}}
+.stage{position:relative;z-index:2;max-width:960px;margin:0 auto;padding:22px 16px 100px}
+
+header{text-align:center;margin-bottom:26px;position:relative}
+.logo{display:block;width:104px;height:104px;margin:0 auto 12px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 0 0 5px var(--sun),0 0 0 9px #fff,0 0 0 12px var(--pink),0 14px 30px rgba(255,95,162,.35);transition:transform .5s var(--pop)}
+.logo:hover{transform:scale(1.1) rotate(-6deg)}
+h1{font-size:32px;margin:14px 0 4px;font-weight:900;letter-spacing:1.5px;background:linear-gradient(90deg,var(--coral),var(--sun),var(--mint),var(--sky),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% auto;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+.subtitle{display:inline-block;margin:0;padding:3px 16px;border-radius:999px;font-size:14px;font-weight:700;color:#b4531a;background:#fff3d6;border:1px solid #ffd98a}
+.stat{display:inline-block;margin:10px 6px 0;padding:2px 14px;border-radius:999px;font-size:13px;font-weight:700;color:#0f766e;background:#d9fbf4;border:1px solid #99ede0}
+.stat:empty{display:none}
+
+.legal-notice{position:relative;margin:0 auto 26px;padding:14px 20px;background:linear-gradient(135deg,#fffbe8,#fff0f6);border:1px solid #ffe1a8;border-right:6px solid var(--sun);border-radius:16px;font-size:13.5px;color:#7a5b2e;box-shadow:0 8px 22px rgba(255,183,3,.15)}
+.legal-notice::before{content:'📢';margin-inline-end:8px}
+.legal-notice a{color:#d9480f;text-decoration:none;font-weight:700;border-bottom:1px dashed #f59f66;word-break:break-all}
+.legal-notice a:hover{color:var(--pink);border-bottom-color:var(--pink)}
+
+.controls{display:flex;flex-direction:column;gap:16px;margin-bottom:22px;align-items:center;position:relative}
+#search{position:relative;z-index:2;width:100%;padding:15px 56px 15px 24px;border-radius:999px;border:2px solid transparent;font:inherit;font-size:15px;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' fill='none' stroke='%23ff5fa2' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='9.5' cy='9.5' r='6.5'/%3E%3Cpath d='M15 15l5 5'/%3E%3C/svg%3E") no-repeat right 22px center;box-shadow:0 10px 26px rgba(43,45,66,.1);transition:box-shadow .3s,border-color .3s,transform .3s}
+#search::placeholder{color:#9a9db0}
+#search:focus{outline:none;border-color:var(--sky);transform:translateY(-2px);box-shadow:0 0 0 5px rgba(56,189,248,.2),0 14px 30px rgba(56,189,248,.25)}
+.tags{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.tag-btn{--t:var(--coral);padding:7px 18px;border-radius:999px;border:2px solid var(--t);background:#fff;color:var(--t);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;transition:transform .3s var(--pop),background .25s,color .25s,box-shadow .25s}
+.tag-btn:nth-child(2){--t:var(--pink)}.tag-btn:nth-child(3){--t:var(--mint)}.tag-btn:nth-child(4){--t:var(--violet)}
+.tag-btn:hover{transform:translateY(-3px) rotate(-2deg);box-shadow:0 8px 16px color-mix(in srgb,var(--t) 30%,transparent)}
+.tag-btn.active{background:var(--t);color:#fff;transform:scale(1.07)}
+#result-count{text-align:center;font-size:13px;font-weight:700;color:#7c3aed;margin-bottom:12px;min-height:0}
+#result-count:empty{display:none}
+
+/* ---------- گربه ---------- */
+.cat-wrap{position:relative;z-index:3;width:min(260px,72vw);margin:0 auto -15px;filter:drop-shadow(0 10px 10px rgba(240,138,60,.28))}
+.cat-svg{display:block;width:100%;height:auto;overflow:visible}
+.tail{transform-box:fill-box;transform-origin:0% 100%;animation:tail 3.4s ease-in-out infinite}
+@keyframes tail{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(8deg)}}
+.breath{transform-box:view-box;transform-origin:130px 205px;animation:breath 3.6s ease-in-out infinite}
+@keyframes breath{50%{transform:scale(1.012,1.022)}}
+.head-bob{animation:bob 3.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-1.2px)}}
+.head{transform-box:view-box;transform-origin:130px 132px;animation:tilt 7s ease-in-out infinite}
+@keyframes tilt{0%,18%{transform:rotate(0)}28%,50%{transform:rotate(-4deg)}58%,62%{transform:rotate(0)}68%,78%{transform:rotate(3.5deg)}88%,100%{transform:rotate(0)}}
+.ear-r{transform-box:view-box;transform-origin:172px 66px;animation:twitch 9s infinite}
+@keyframes twitch{0%,86%,100%{transform:rotate(0)}88%{transform:rotate(-9deg)}91%{transform:rotate(4deg)}94%{transform:rotate(0)}}
+.lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0)}
+.lid.blink{animation:blink 5.5s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
+.lid.squint{animation:squint 7s ease-in-out infinite}
+@keyframes squint{0%,20%{transform:scaleY(0)}26%,50%{transform:scaleY(.62)}56%,60%{transform:scaleY(0)}64%,78%{transform:scaleY(.5)}84%,100%{transform:scaleY(0)}}
+.pupil{transition:transform .18s ease-out}
+.whisk-l{transform-box:view-box;transform-origin:106px 104px;animation:whisk 4s ease-in-out infinite}
+.whisk-r{transform-box:view-box;transform-origin:154px 104px;animation:whisk 4s ease-in-out infinite reverse}
+@keyframes whisk{50%{transform:rotate(2.2deg)}}
+.arm{transform-box:view-box;transform-origin:162px 150px;animation:arm 7s ease-in-out infinite}
+@keyframes arm{0%,10%{transform:rotate(0)}22%{transform:rotate(155deg)}27%{transform:rotate(149deg)}32%{transform:rotate(156deg)}37%{transform:rotate(149deg)}42%{transform:rotate(156deg)}47%{transform:rotate(149deg)}52%{transform:rotate(155deg)}60%{transform:rotate(190deg)}64%{transform:rotate(183deg)}68%{transform:rotate(197deg)}72%{transform:rotate(183deg)}76%{transform:rotate(197deg)}80%{transform:rotate(188deg)}90%,100%{transform:rotate(0)}}
+.tongue{transform-box:view-box;transform-origin:130px 108px;transform:scale(0);animation:lick 7s ease-in-out infinite}
+@keyframes lick{0%,23%{transform:scale(0)}25%{transform:scale(1)}28%{transform:scale(.3)}31%{transform:scale(1)}34%{transform:scale(.3)}37%{transform:scale(1)}40%{transform:scale(.3)}43%{transform:scale(1)}46%{transform:scale(.3)}49%{transform:scale(1)}52%,100%{transform:scale(0)}}
+.cat-bubble{position:absolute;top:2px;left:-6px;padding:2px 12px;border-radius:14px 14px 14px 4px;background:#fff;color:#e8590c;font-size:12px;font-weight:800;box-shadow:0 6px 14px rgba(0,0,0,.1);opacity:0;animation:bubble 7s infinite}
+@keyframes bubble{0%,22%{opacity:0;transform:translateY(6px) scale(.8)}27%,50%{opacity:1;transform:none}56%,100%{opacity:0;transform:translateY(-4px)}}
+
+/* ---------- کاشی‌ها ---------- */
+#posts{display:flex;flex-direction:column;gap:14px}
+.book-tile{--c:#ff6b6b;--c2:#ffb199;position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 6px 18px rgba(43,45,66,.07);transition:transform .35s var(--pop),box-shadow .3s;animation:tile-in .55s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
+.book-tile:nth-child(6n+2){--c:#ffb703;--c2:#ffe08a}.book-tile:nth-child(6n+3){--c:#2ec4b6;--c2:#9ae8df}.book-tile:nth-child(6n+4){--c:#38bdf8;--c2:#a5e1ff}.book-tile:nth-child(6n+5){--c:#8b5cf6;--c2:#c9b5ff}.book-tile:nth-child(6n){--c:#ff5fa2;--c2:#ffb1d3}
+@keyframes tile-in{from{opacity:0;transform:translateY(22px) scale(.97)}}
+.book-tile::before{content:'';position:absolute;top:0;bottom:0;right:0;width:6px;background:linear-gradient(var(--c),var(--c2));transition:width .35s var(--ease)}
+.book-tile:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(43,45,66,.13)}
+.book-tile.expanded{box-shadow:0 20px 44px color-mix(in srgb,var(--c) 30%,transparent);border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+.book-tile.expanded::before{width:10px}
+.tile-header{display:flex;align-items:center;gap:14px;padding:16px 20px 12px 16px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.tile-header:focus-visible{outline:3px solid color-mix(in srgb,var(--c) 50%,transparent);outline-offset:-3px;border-radius:var(--r)}
+.tile-avatar{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;color:#fff;font-size:21px;font-weight:900;background:linear-gradient(135deg,var(--c),var(--c2));box-shadow:0 8px 16px color-mix(in srgb,var(--c) 40%,transparent);transition:transform .45s var(--pop),border-radius .45s}
+.book-tile.expanded .tile-avatar{transform:rotate(-9deg) scale(1.12);border-radius:50%}
+.tile-info{flex:1;min-width:0}
+.tile-title{font-size:16px;font-weight:800;line-height:1.6;word-break:break-word;color:var(--ink)}
+.tile-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:22px;background:color-mix(in srgb,var(--c) 14%,#fff);color:color-mix(in srgb,var(--c) 70%,#000)}
+.chip.ext{background:var(--ink);color:#fff;letter-spacing:.5px;font-family:Consolas,monospace}
+.tile-arrow{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:#f3f4f9;color:var(--c);transition:transform .5s var(--pop),background .3s,color .3s}
+.book-tile.expanded .tile-arrow{transform:rotate(180deg);background:var(--c);color:#fff}
+.tile-preview{margin:0;padding:0 22px 14px 20px;font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:60px;transition:opacity .25s,max-height .4s var(--ease),padding .4s var(--ease)}
+.book-tile.expanded .tile-preview{opacity:0;max-height:0;padding-bottom:0}
+.tile-tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 22px 14px 16px}
+.tag-badge{padding:1px 11px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--c),var(--c2));box-shadow:0 3px 8px color-mix(in srgb,var(--c) 35%,transparent)}
+.tile-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .55s var(--ease)}
+.book-tile.expanded .tile-body{grid-template-rows:1fr}
+.tile-inner{overflow:hidden;min-height:0}
+.tile-panel{margin:0 18px 18px 22px;padding:16px;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--c) 40%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 9%,#fff),#fff 70%);opacity:0;transform:translateY(12px);transition:opacity .35s,transform .5s var(--ease)}
+.book-tile.expanded .tile-panel{opacity:1;transform:none;transition-delay:.12s}
+.panel-title{margin:0 0 6px;font-size:12px;font-weight:800;color:color-mix(in srgb,var(--c) 75%,#000);letter-spacing:.3px}
+.tile-panel p{margin:0 0 14px;font-size:14px;line-height:2;color:#3d4057;white-space:pre-wrap;word-break:break-word}
+.tile-actions{display:flex;flex-wrap:wrap;gap:10px}
+.tile-actions a{flex:1 1 150px;text-align:center;padding:11px 16px;border-radius:14px;font-size:14px;font-weight:800;text-decoration:none;cursor:pointer;transition:transform .3s var(--pop),box-shadow .3s,background .25s,color .25s;opacity:0;transform:translateY(10px)}
+.book-tile.expanded .tile-actions a{opacity:1;transform:none}
+.book-tile.expanded .tile-actions a:nth-child(1){transition-delay:.2s}.book-tile.expanded .tile-actions a:nth-child(2){transition-delay:.28s}
+.tile-actions a.download{color:#fff;background:linear-gradient(135deg,var(--c),var(--c2));box-shadow:0 8px 18px color-mix(in srgb,var(--c) 40%,transparent)}
+.tile-actions a.download:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 14px 26px color-mix(in srgb,var(--c) 50%,transparent)}
+.tile-actions a.copy-link{color:var(--ink);background:#fff;border:2px solid #e3e5ef}
+.tile-actions a.copy-link:hover{border-color:var(--c);color:var(--c);transform:translateY(-3px)}
+.tile-actions a.copied{background:#d9fbf4;border-color:var(--mint);color:#0f766e}
+.skeleton .bar{height:12px;margin:10px 16px;border-radius:8px;background:linear-gradient(90deg,#f0f1f7 25%,#fff 50%,#f0f1f7 75%);background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+
+.empty-search{text-align:center;padding:34px 16px;font-size:16px;font-weight:700;color:var(--muted)}
+.empty-search::before{content:'🔍';display:block;font-size:44px;animation:floaty 3s ease-in-out infinite}
+#load-more-wrap{text-align:center;margin:22px 0}
+#load-more{padding:12px 34px;border:0;border-radius:999px;font:inherit;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--violet),var(--pink));box-shadow:0 10px 22px rgba(139,92,246,.35);transition:transform .3s var(--pop)}
+#load-more:hover{transform:translateY(-3px) scale(1.04)}
+#status{text-align:center;color:var(--muted);padding:20px;font-weight:700}
+#status button{margin-top:8px;padding:8px 22px;border:0;border-radius:999px;background:var(--coral);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+hr{border:0;height:4px;width:90px;margin:34px auto;border-radius:4px;background:linear-gradient(90deg,var(--coral),var(--sun),var(--mint),var(--sky),var(--violet))}
+
+.site-footer{padding:26px 18px;border-radius:26px;background:rgba(255,255,255,.78);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 14px 34px rgba(43,45,66,.08)}
+.footer-title{text-align:center;font-size:21px;font-weight:900;background:linear-gradient(90deg,var(--coral),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:18px}
+.footer-row{padding:10px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);font-size:13px;word-break:break-all;transition:transform .3s var(--pop),box-shadow .3s}
+.footer-row:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(43,45,66,.1)}
+.footer-label{display:inline-block;margin-inline-end:8px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:var(--coral)}
+.footer-row:nth-child(5n+2) .footer-label{background:var(--sun)}.footer-row:nth-child(5n+3) .footer-label{background:var(--mint)}.footer-row:nth-child(5n+4) .footer-label{background:var(--sky)}.footer-row:nth-child(5n) .footer-label{background:var(--violet)}
+.footer-row a{color:#2563eb;text-decoration:none;font-weight:600}.footer-row a:hover{color:var(--pink)}
+#to-top{position:fixed;left:18px;bottom:22px;z-index:20;width:46px;height:46px;border:0;border-radius:50%;font-size:20px;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--sky),var(--violet));box-shadow:0 10px 22px rgba(56,189,248,.45);opacity:0;transform:translateY(20px) scale(.8);pointer-events:none;transition:opacity .3s,transform .4s var(--pop)}
+#to-top.show{opacity:1;transform:none;pointer-events:auto}
+@media(max-width:600px){h1{font-size:26px}.tile-header{padding:14px 16px 10px 12px;gap:10px}.tile-avatar{width:42px;height:42px;font-size:18px}.tile-title{font-size:15px}.tile-panel{margin:0 12px 14px 16px}.deco{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="dots"></div>
+<span class="deco d1">📚</span><span class="deco d2">✨</span><span class="deco d3">🌸</span><span class="deco d4">💌</span><span class="deco d5">⭐</span>
+
+<div class="stage">
+  <header>
+    <img src="logo.jpg" alt="Romanismm" class="logo">
+    <h1>romanismm</h1>
+    <p class="subtitle">کتابخانه رمانی · آرشیو قابل دانلود</p><br><span class="stat" id="total-count"></span>
+  </header>
+
+  <div class="legal-notice">
+    این سایت از نظر حقوقی متعلق به
+    <a href="https://splus.ir/romanismm" target="_blank" rel="noopener noreferrer">https://splus.ir/romanismm</a>
+    است. تمام محتوای موجود صرفاً جهت دسترسی آسان‌تر مخاطبین کانال ارائه شده است.
+  </div>
+
+  <div class="controls">
+    <!-- گربه تپلو با دست لیس زدن بالای سرچ -->
+    <div class="cat-wrap" aria-hidden="true">
+      <span class="cat-bubble">نوچ نوچ 😋</span>
+      <svg class="cat-svg" viewBox="0 0 260 215" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gFur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbab62"/><stop offset="1" stop-color="#ec8338"/></linearGradient>
+          <radialGradient id="gBelly" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffe0b8"/></radialGradient>
+          <radialGradient id="gLight" cx=".35" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="gShade" cx=".5" cy=".1" r=".9"><stop offset=".6" stop-color="#b85a1c" stop-opacity="0"/><stop offset="1" stop-color="#b85a1c" stop-opacity=".32"/></radialGradient>
+          <radialGradient id="gIris" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#e8f58a"/><stop offset=".65" stop-color="#8fcf4a"/><stop offset="1" stop-color="#2f8f4e"/></radialGradient>
+          <filter id="fur" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter>
+        </defs>
+        <ellipse cx="130" cy="206" rx="86" ry="8" fill="#000" opacity=".12"/>
+        <!-- دم -->
+        <g class="tail">
+          <path d="M190 182C238 190 258 140 232 110" fill="none" stroke="#ec8338" stroke-width="20" stroke-linecap="round"/>
+          <path d="M190 182C238 190 258 140 232 110" fill="none" stroke="#b85a1c" stroke-width="20" stroke-dasharray="5 15" opacity=".45"/>
+          <circle cx="232" cy="110" r="10" fill="#ffe0b8"/>
+        </g>
+        <g class="breath">
+          <ellipse cx="130" cy="150" rx="70" ry="56" fill="url(#gFur)" filter="url(#fur)"/>
+          <ellipse cx="80" cy="170" rx="28" ry="34" fill="#f39448" opacity=".9"/>
+          <ellipse cx="180" cy="170" rx="28" ry="34" fill="#e88a40" opacity=".9"/>
+          <ellipse cx="130" cy="150" rx="70" ry="56" fill="url(#gShade)"/>
+          <g fill="none" stroke="#b85a1c" stroke-width="4" stroke-linecap="round" opacity=".42">
+            <path d="M64 140q12 5 17 17"/><path d="M60 156q12 3 18 13"/><path d="M196 140q-12 5-17 17"/><path d="M200 156q-12 3-18 13"/>
+          </g>
+          <ellipse cx="130" cy="172" rx="33" ry="33" fill="url(#gBelly)"/>
+        </g>
+        <!-- پای عقب -->
+        <ellipse cx="88" cy="199" rx="23" ry="12" fill="#ffe0b8"/><ellipse cx="172" cy="199" rx="23" ry="12" fill="#ffe0b8"/>
+        <path d="M80 194v8M88 193v9M96 194v8M164 194v8M172 193v9M180 194v8" stroke="#d99a5c" stroke-width="1.4" stroke-linecap="round"/>
+        <!-- دست آرام -->
+        <ellipse cx="104" cy="172" rx="12" ry="27" fill="#f39448"/>
+        <ellipse cx="104" cy="198" rx="15" ry="10.5" fill="#fff0d9"/>
+        <path d="M98 194v7M104 193v8M110 194v7" stroke="#d99a5c" stroke-width="1.4" stroke-linecap="round"/>
+        <!-- سر -->
+        <g class="head-bob"><g class="head">
+          <g class="ear-l"><path d="M80 70L76 24 118 46Z" fill="#f9a458" stroke="#f9a458" stroke-width="7" stroke-linejoin="round"/><path d="M87 62L85 37 106 49Z" fill="#ffb3c1"/></g>
+          <g class="ear-r"><path d="M180 70L184 24 142 46Z" fill="#f9a458" stroke="#f9a458" stroke-width="7" stroke-linejoin="round"/><path d="M173 62L175 37 154 49Z" fill="#ffb3c1"/></g>
+          <ellipse cx="130" cy="86" rx="54" ry="46" fill="#f9a458" filter="url(#fur)"/>
+          <path d="M77 92l-9 4 9 5M77 104l-8 5 10 2M183 92l9 4-9 5M183 104l8 5-10 2" fill="#f9a458" stroke="#f9a458" stroke-width="2" stroke-linejoin="round"/>
+          <ellipse cx="130" cy="86" rx="54" ry="46" fill="url(#gShade)"/><ellipse cx="130" cy="86" rx="54" ry="46" fill="url(#gLight)"/>
+          <g fill="none" stroke="#d9722a" stroke-width="3.5" stroke-linecap="round" opacity=".6">
+            <path d="M130 42v14M118 43l2 12M142 43l-2 12"/><path d="M79 86q10 2 14 7M80 97q9 0 13 4M181 86q-10 2-14 7M180 97q-9 0-13 4"/>
+          </g>
+          <ellipse cx="96" cy="104" rx="9" ry="5.5" fill="#ff7f9c" opacity=".38"/><ellipse cx="164" cy="104" rx="9" ry="5.5" fill="#ff7f9c" opacity=".38"/>
+          <!-- چشم‌ها -->
+          <g class="eye"><ellipse cx="110" cy="86" rx="10" ry="11" fill="url(#gIris)" stroke="#6b3d16" stroke-width="1.3"/><g class="pupil"><ellipse cx="110" cy="86" rx="3.8" ry="8.4" fill="#17171c"/><circle cx="107" cy="82" r="2.6" fill="#fff"/><circle cx="113" cy="91" r="1.2" fill="#fff" opacity=".8"/></g>
+            <ellipse class="lid squint" cx="110" cy="86" rx="11.5" ry="12.5" fill="#f9a458"/><ellipse class="lid blink" cx="110" cy="86" rx="11.5" ry="12.5" fill="#f9a458"/><path d="M99 82q11-9 22 0" fill="none" stroke="#6b3d16" stroke-width="1.6" stroke-linecap="round"/></g>
+          <g class="eye"><ellipse cx="150" cy="86" rx="10" ry="11" fill="url(#gIris)" stroke="#6b3d16" stroke-width="1.3"/><g class="pupil"><ellipse cx="150" cy="86" rx="3.8" ry="8.4" fill="#17171c"/><circle cx="147" cy="82" r="2.6" fill="#fff"/><circle cx="153" cy="91" r="1.2" fill="#fff" opacity=".8"/></g>
+            <ellipse class="lid squint" cx="150" cy="86" rx="11.5" ry="12.5" fill="#f9a458"/><ellipse class="lid blink" cx="150" cy="86" rx="11.5" ry="12.5" fill="#f9a458"/><path d="M139 82q11-9 22 0" fill="none" stroke="#6b3d16" stroke-width="1.6" stroke-linecap="round"/></g>
+          <!-- پوزه -->
+          <ellipse cx="121" cy="106" rx="14" ry="11" fill="#fff0d9"/><ellipse cx="139" cy="106" rx="14" ry="11" fill="#fff0d9"/>
+          <g fill="#b0703a" opacity=".4"><circle cx="118" cy="104" r="1"/><circle cx="123" cy="106" r="1"/><circle cx="117" cy="108" r="1"/><circle cx="142" cy="104" r="1"/><circle cx="137" cy="106" r="1"/><circle cx="143" cy="108" r="1"/></g>
+          <path d="M123.5 95Q130 90 136.5 95Q133.5 102 130 103Q126.5 102 123.5 95Z" fill="#ff8aa1" stroke="#d9607a" stroke-width=".9" stroke-linejoin="round"/>
+          <path d="M130 103v5M130 108q-7 6-13 1M130 108q7 6 13 1" fill="none" stroke="#8a4b2a" stroke-width="1.6" stroke-linecap="round"/>
+          <g class="whisk-l" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".95"><path d="M106 102L62 94M106 106L60 108M107 110L66 122"/></g>
+          <g class="whisk-r" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".95"><path d="M154 102L198 94M154 106L200 108M153 110L194 122"/></g>
+        </g></g>
+        <!-- زبان -->
+        <path class="tongue" d="M129 108C133 119 147 115 147 104C142 108 135 106 129 108Z" fill="#ff8fa3" stroke="#e85d7a" stroke-width="1" stroke-linejoin="round"/>
+        <!-- دست بالا (لیس زدن) -->
+        <g class="arm">
+          <ellipse cx="162" cy="173" rx="12" ry="28" fill="#f39448"/>
+          <path d="M158 156q4 8 0 18M166 160q4 8 0 16" fill="none" stroke="#b85a1c" stroke-width="3" stroke-linecap="round" opacity=".4"/>
+          <ellipse cx="162" cy="199" rx="15" ry="11" fill="#fff0d9"/>
+          <path d="M156 194v7M162 193v8M168 194v7" stroke="#d99a5c" stroke-width="1.4" stroke-linecap="round"/>
+          <ellipse cx="162" cy="204" rx="5" ry="3.2" fill="#ffa0b4"/>
+        </g>
+      </svg>
+    </div>
+    <input type="text" id="search" placeholder="جستجو در توضیحات یا نام فایل...">
+    <div class="tags" id="tags">
+      <button class="tag-btn" data-tag="صحنه_دار">صحنه‌دار</button>
+      <button class="tag-btn" data-tag="عاشقانه">عاشقانه</button>
+      <button class="tag-btn" data-tag="درخواستی">درخواستی</button>
+      <button class="tag-btn" data-tag="مافیایی">مافیایی</button>
+    </div>
+  </div>
+
+  <div id="result-count"></div>
+  <div id="posts"></div>
+  <div id="empty-search" class="empty-search" style="display:none;">چیزی پیدا نشد.</div>
+  <div id="load-more-wrap" style="display:none;">
+    <button id="load-more">نمایش بیشتر</button>
+  </div>
+  <div id="status">در حال بارگذاری...</div>
+
+  <hr>
+
+  <footer class="site-footer">
+    <div class="footer-title">🔱KING ROMAN🔱</div>
+    <div class="footer-grid">
+      <div class="footer-row"><span class="footer-label">تب</span>@Xinaler</div>
+      <div class="footer-row"><span class="footer-label">پشتیبانی</span><a href="https://splus.ir/Haner_sir" target="_blank" rel="noopener noreferrer">https://splus.ir/Haner_sir</a></div>
+      <div class="footer-row"><span class="footer-label">چنل اول</span><a href="https://splus.ir/romanismm" target="_blank" rel="noopener noreferrer">https://splus.ir/romanismm</a></div>
+      <div class="footer-row"><span class="footer-label">چنل دوم🃏</span><a href="https://splus.ir/Romanismm_2" target="_blank" rel="noopener noreferrer">https://splus.ir/Romanismm_2</a></div>
+      <div class="footer-row"><span class="footer-label">گروه</span><a href="https://splus.ir/Romanismm_chat" target="_blank" rel="noopener noreferrer">https://splus.ir/Romanismm_chat</a></div>
+      <div class="footer-row"><span class="footer-label">ناشناس</span><a href="https://eitaayar.ir/anonymous/Gx0n.b15yvi" target="_blank" rel="noopener noreferrer">https://eitaayar.ir/anonymous/Gx0n.b15yvi</a></div>
+      <div class="footer-row"><span class="footer-label">اموزش</span><a href="https://splus.ir/joingroup/AWjBXdZV3GqUI-zKWdNShg" target="_blank" rel="noopener noreferrer">https://splus.ir/joingroup/AWjBXdZV3GqUI-zKWdNShg</a></div>
+      <div class="footer-row"><span class="footer-label">جواب ناشناس</span><a href="https://splus.ir/RoManism_NES" target="_blank" rel="noopener noreferrer">https://splus.ir/RoManism_NES</a></div>
+      <div class="footer-row"><span class="footer-label">وبسایت‌ها</span><a href="https://nnjkhk.dpdns.org" target="_blank" rel="noopener noreferrer">https://nnjkhk.dpdns.org</a><br><a href="https://romanism.ir" target="_blank" rel="noopener noreferrer">Romanism.ir</a></div>
+      <div class="footer-row"><span class="footer-label">چنل تلگرام</span><a href="https://t.me/romanismm" target="_blank" rel="noopener noreferrer">https://t.me/romanismm</a></div>
+    </div>
+  </footer>
+</div>
+
+<button id="to-top" aria-label="بالای صفحه">↑</button>
+<script>
+  const POSTS_URL = "https://raw.githubusercontent.com/binerri/chanel-files/main/posts.json";
+  const CACHE_KEY = "romanismm_posts_cache_v2";
+  const PAGE_SIZE = 20;
+
+  let allPosts = [];
+  let currentList = [];
+  let renderedCount = 0;
+
+  function readCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed.data)) return null;
+      return parsed.data;
+    } catch (e) { return null; }
+  }
+  function writeCache(data) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
+  }
+  function escapeHtml(str) {
+    const div = document.createElement('div'); div.textContent = str; return div.innerHTML;
+  }
+
+  function showSkeletons(count) {
+    const container = document.getElementById('posts'); container.innerHTML = "";
+    for (let i=0; i<count; i++) {
+      const sk = document.createElement('div'); sk.className = 'book-tile skeleton'; sk.style.setProperty('--i', i);
+      sk.innerHTML = `<div class="tile-header"><div class="tile-avatar">…</div><div class="tile-info"><div class="bar" style="width:55%;margin:6px 0"></div><div class="bar" style="width:30%;margin:6px 0"></div></div></div><div class="bar" style="width:85%"></div><div class="bar" style="width:60%;margin-bottom:18px"></div>`;
+      container.appendChild(sk);
+    }
+  }
+
+  async function loadPosts(isRetry) {
+    const statusEl = document.getElementById('status');
+    const cached = readCache();
+    if (cached && cached.length && !isRetry) {
+      allPosts = indexPosts(cached.slice().reverse()); statusEl.style.display = "none"; renderPosts(allPosts);
+    } else { statusEl.style.display = "none"; showSkeletons(3); }
+    try {
+      const res = await fetch(POSTS_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error("خطا در دریافت اطلاعات");
+      const posts = await res.json(); const list = Array.isArray(posts) ? posts : [];
+      if (list.length === 0 && !cached) {
+        document.getElementById('posts').innerHTML = "";
+        statusEl.style.display = "block"; statusEl.textContent = "هنوز فایلی اضافه نشده."; return;
+      }
+      writeCache(list); allPosts = indexPosts(list.slice().reverse()); statusEl.style.display = "none";
+      const q = document.getElementById('search').value.trim();
+      if (q) runSearch(q); else renderPosts(allPosts);
+    } catch (err) {
+      if (!cached) {
+        document.getElementById('posts').innerHTML = "";
+        statusEl.style.display = "block"; statusEl.innerHTML = "";
+        statusEl.appendChild(document.createTextNode("خطا در بارگذاری فایل‌ها."));
+        const btn = document.createElement('button'); btn.textContent = "تلاش دوباره"; btn.onclick = () => loadPosts(true);
+        statusEl.appendChild(document.createElement('br')); statusEl.appendChild(btn);
+      }
+      console.error(err);
+    }
+  }
+
+  function updateResultCount(total, q) {
+    const el = document.getElementById('result-count'); el.textContent = q ? `🎉 ${total} نتیجه پیدا شد` : "";
+    const t = document.getElementById('total-count'); if (t && allPosts.length) t.textContent = `📚 ${allPosts.length.toLocaleString('fa-IR')} رمان در آرشیو`;
+  }
+  function renderPosts(posts, q) {
+    currentList = posts; renderedCount = 0;
+    const container = document.getElementById('posts'); const emptyEl = document.getElementById('empty-search');
+    container.innerHTML = ""; updateResultCount(posts.length, q);
+    if (posts.length === 0) { emptyEl.style.display = "block"; document.getElementById('load-more-wrap').style.display = "none"; return; }
+    emptyEl.style.display = "none"; renderNextBatch();
+  }
+  function renderNextBatch() {
+    const container = document.getElementById('posts');
+    const nextSlice = currentList.slice(renderedCount, renderedCount + PAGE_SIZE);
+    nextSlice.forEach((post, idx) => {
+      const div = document.createElement('div');
+      div.className = 'book-tile';
+      div.style.setProperty('--i', Math.min(idx, 12));
+      const fileName = post.file_name || "";
+      const desc = post.description || post.text || "";
+      const fileUrl = post.file_url || "";
+      const genreMatch = desc.match(/ژانر\s*:\s*([^\n]+)/);
+      const genre = genreMatch ? genreMatch[1].trim() : "";
+      const tagsMatch = desc.match(/تگ[\u200c\s]*ها\s*:\s*([^\n]+)/);
+      const tags = tagsMatch ? tagsMatch[1].split(/[,،]/).map(t => t.trim()).filter(Boolean) : [];
+      const shortDesc = desc.replace(genreMatch ? genreMatch[0] : '', '').replace(tagsMatch ? tagsMatch[0] : '', '').replace(/\n{3,}/g, '\n\n').trim();
+      const extMatch = (fileName || fileUrl).match(/\.([a-z0-9]{2,5})(?:[?#]|$)/i);
+      const ext = extMatch ? extMatch[1].toUpperCase() : '';
+      const title = fileName.replace(/\.(pdf|epub|zip|rar|docx?|txt|apk)$/i, '').replace(/_+/g, ' ').trim() || 'بدون نام';
+      const initial = Array.from(title.replace(/^[^\p{L}\p{N}]+/u, ''))[0] || '📖';
+      const attr = (v) => escapeHtml(v).replace(/"/g, '&quot;');
+
+      div.innerHTML = `
+        <div class="tile-header" role="button" tabindex="0" aria-expanded="false">
+          <div class="tile-avatar">${escapeHtml(initial)}</div>
+          <div class="tile-info">
+            <div class="tile-title">${escapeHtml(title)}</div>
+            <div class="tile-meta">
+              ${genre ? `<span class="chip">🎭 ${escapeHtml(genre)}</span>` : ''}
+              ${ext ? `<span class="chip ext">${escapeHtml(ext)}</span>` : ''}
+            </div>
+          </div>
+          <div class="tile-arrow">▼</div>
+        </div>
+        ${shortDesc ? `<p class="tile-preview">${escapeHtml(shortDesc)}</p>` : ''}
+        ${tags.length ? `<div class="tile-tags">${tags.map(t => `<span class="tag-badge">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+        <div class="tile-body"><div class="tile-inner"><div class="tile-panel">
+          ${shortDesc ? `<div class="panel-title">📖 خلاصه و توضیحات</div><p>${escapeHtml(shortDesc)}</p>` : ''}
+          <div class="tile-actions">
+            ${fileUrl ? `<a class="download" href="${attr(fileUrl)}" download rel="noopener noreferrer">⬇ دانلود فایل</a>` : ''}
+            ${fileUrl ? `<a class="copy-link" href="javascript:void(0)" data-url="${attr(fileUrl)}">🔗 کپی لینک</a>` : ''}
+          </div>
+        </div></div></div>
+      `;
+      const head = div.querySelector('.tile-header');
+      const toggle = () => {
+        const open = div.classList.contains('expanded');
+        document.querySelectorAll('.book-tile.expanded').forEach(t => { t.classList.remove('expanded'); t.querySelector('.tile-header').setAttribute('aria-expanded', 'false'); });
+        if (!open) {
+          div.classList.add('expanded'); head.setAttribute('aria-expanded', 'true');
+          setTimeout(() => div.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
+        }
+      };
+      head.addEventListener('click', toggle);
+      head.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+      container.appendChild(div);
+    });
+    renderedCount += nextSlice.length;
+    document.getElementById('load-more-wrap').style.display = renderedCount < currentList.length ? "block" : "none";
+  }
+  document.getElementById('load-more').addEventListener('click', renderNextBatch);
+
+  let scrollTicking = false;
+  window.addEventListener('scroll', () => {
+    if (scrollTicking) return; scrollTicking = true;
+    requestAnimationFrame(() => {
+      const wrap = document.getElementById('load-more-wrap');
+      if (wrap.style.display !== "none") {
+        const nearBottom = window.innerHeight + window.scrollY >= document.body.offsetHeight - 300;
+        if (nearBottom) renderNextBatch();
+      }
+      scrollTicking = false;
+    });
+  });
+
+  (function setupCopy() {
+    document.getElementById('posts').addEventListener('click', (e) => {
+      const btn = e.target.closest('.copy-link'); if (!btn) return;
+      const url = btn.dataset.url;
+      navigator.clipboard.writeText(url).then(() => {
+        const orig = btn.textContent; btn.textContent = "کپی شد ✓"; btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+      }).catch(() => {
+        const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta); btn.textContent = "کپی شد ✓";
+        setTimeout(() => { btn.textContent = "کپی لینک"; }, 1500);
+      });
+    });
+  })();
+
+  const searchInput = document.getElementById('search');
+
+  // نرمال‌سازی متن فارسی/عربی: ی/ي، ک/ك، نیم‌فاصله، اعراب، کشیده، ارقام، آندرلاین
+  function normalize(str) {
+    return String(str == null ? "" : str)
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")          // اعراب و کشیده
+      .replace(/[يىئ]/g, "ی").replace(/ك/g, "ک")
+      .replace(/[ۀةہ]/g, "ه").replace(/[أإآٱ]/g, "ا").replace(/ؤ/g, "و")
+      .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
+      .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u200c\u200d\u200e\u200f_\-–—#@|•·]+/g, " ") // نیم‌فاصله و جداکننده‌ها => فاصله
+      .replace(/[.,،؛:;!?؟()\[\]{}"'«»]+/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+
+  // ایندکس جستجو: همه‌ی فیلدهای متنی پست (به‌جز لینک/شناسه)
+  function buildIndex(post) {
+    if (post._h !== undefined) return;
+    const parts = [];
+    for (const k in post) {
+      if (/url|link|^id$|_id$/i.test(k)) continue;
+      const v = post[k];
+      if (typeof v === "string" || typeof v === "number") parts.push(v);
+      else if (Array.isArray(v)) parts.push(v.join(" "));
+    }
+    const h = normalize(parts.join(" \n "));
+    Object.defineProperty(post, "_h", { value: h, enumerable: false });
+    Object.defineProperty(post, "_c", { value: h.replace(/ /g, ""), enumerable: false });
+  }
+  function indexPosts(arr) { arr.forEach(buildIndex); return arr; }
+
+  function matches(post, tokens) {
+    buildIndex(post);
+    return tokens.every(t => post._h.includes(t) || post._c.includes(t.replace(/ /g, "")));
+  }
+
+  function runSearch(raw) {
+    const q = normalize(raw);
+    if (!q) { renderPosts(allPosts); return; }
+    const tokens = q.split(" ").filter(Boolean);
+    renderPosts(allPosts.filter(p => matches(p, tokens)), q);
+  }
+
+  function syncTagButtons() {
+    const cur = normalize(searchInput.value);
+    document.querySelectorAll('.tag-btn').forEach(b =>
+      b.classList.toggle('active', normalize(b.dataset.tag) === cur));
+  }
+
+  let searchTimer = null;
+  searchInput.addEventListener('input', (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { runSearch(e.target.value); syncTagButtons(); }, 120);
+  });
+  document.querySelectorAll('.tag-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isActive = btn.classList.contains('active');
+      document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
+      if (isActive) { searchInput.value = ""; runSearch(""); }
+      else { btn.classList.add('active'); searchInput.value = btn.textContent.trim(); runSearch(searchInput.value); }
+    });
+  });
+
+  (function catEyes() {
+    const svg = document.querySelector('.cat-svg'); if (!svg) return;
+    const pupils = svg.querySelectorAll('.pupil'); let mx = 0, my = 0, raf = 0;
+    function upd() {
+      raf = 0; const r = svg.getBoundingClientRect();
+      let dx = mx - (r.left + r.width * .5), dy = my - (r.top + r.height * .4);
+      const d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 220);
+      dx = dx / d * 3.2 * k; dy = dy / d * 2.4 * k;
+      pupils.forEach(p => p.style.transform = `translate(${dx}px,${dy}px)`);
+    }
+    window.addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(upd); }, { passive: true });
+  })();
+  (function toTop() {
+    const b = document.getElementById('to-top');
+    window.addEventListener('scroll', () => b.classList.toggle('show', window.scrollY > 600), { passive: true });
+    b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  })();
+
+  loadPosts();
+</script>
+
+<section style="max-width:960px;margin:24px auto;padding:0 16px;font-family:Tahoma,sans-serif"><h2>رمان‌ها</h2><ul><li><a href="/novel/1">رمان دانشگاه شهوت</a></li><li><a href="/novel/2">رمان مرخصی اجباری</a></li><li><a href="/novel/3">رمان بادیگارد</a></li><li><a href="/novel/4">رمان هاوراز</a></li><li><a href="/novel/5">رمان قلب سیاه</a></li><li><a href="/novel/6">رمان در امتداد حسرت</a></li><li><a href="/novel/7">رمان قلب سیاه</a></li><li><a href="/novel/8">رمان رهایی از منجلاب</a></li><li><a href="/novel/9">رمان مفت باز</a></li><li><a href="/novel/10">رمان عشق زیر سایه اسلحه</a></li><li><a href="/novel/11">رمان الهه هوس</a></li><li><a href="/novel/12">رمان عطش افسار گسیخته</a></li><li><a href="/novel/13">رمان انفرادی</a></li><li><a href="/novel/14">رمان یک شب</a></li><li><a href="/novel/15">رمان هر چی تو بگی</a></li><li><a href="/novel/16">رمان سیاه نمایی</a></li><li><a href="/novel/17">رمان ترنس مرموز</a></li><li><a href="/novel/18">رمان کلاویه</a></li><li><a href="/novel/19">رمان قلب شیشه ای</a></li><li><a href="/novel/20">رمان سایه قصر جلد سوم</a></li><li><a href="/novel/21">رمان دلارای</a></li><li><a href="/novel/22">رمان معامله با شیطان</a></li><li><a href="/novel/23">رمان معشوقه من</a></li><li><a href="/novel/24">رمان وکیل اغواگر</a></li><li><a href="/novel/25">رمان خرگوش و عروسک</a></li><li><a href="/novel/26">رمان مرخصی اجباری</a></li><li><a href="/novel/28">رمان برگ های رقصنده</a></li><li><a href="/novel/29">رمان آین کای</a></li><li><a href="/novel/30">رمان منجلاب عاشقی</a></li><li><a href="/novel/31">رمان خانوم روانشناس</a></li><li><a href="/novel/32">رمان خون شیرین</a></li><li><a href="/novel/33">رمان ماه خون</a></li><li><a href="/novel/34">رمان خان زاده 2</a></li><li><a href="/novel/35">رمان خان زاده</a></li><li><a href="/novel/36">رمان فرشته کوچولوی من</a></li><li><a href="/novel/37">رمان شوالیه تاریک من</a></li><li><a href="/novel/39">رمان شرور را بشکار</a></li><li><a href="/novel/40">رمان شرور را ببوس</a></li><li><a href="/novel/41">رمان هم خواب شیطان</a></li><li><a href="/novel/42">رمان مرگ مرگبار</a></li><li><a href="/novel/43">رمان دخترش نه طعمه اش بودم</a></li><li><a href="/novel/44">رمان غمزه شیطان</a></li><li><a href="/novel/45">رمان لیالی</a></li><li><a href="/novel/46">رمان هزار و یک بوم</a></li><li><a href="/novel/47">رمان تقاص یک رویا</a></li><li><a href="/novel/48">رمان نبض من عشق او</a></li><li><a href="/novel/49">رمان به نام حبس تا ابد</a></li><li><a href="/novel/50">رمان منفصل</a></li><li><a href="/novel/51">رمان باغ آلبالو</a></li><li><a href="/novel/52">رمان لرد لاس جلد اول</a></li><li><a href="/novel/53">رمان دزد شیطانی جلد دوم</a></li><li><a href="/novel/54">رمان فاجعه اسلاتر</a></li><li><a href="/novel/55">رمان بک جلد چهارم</a></li><li><a href="/novel/56">رمان دد منش</a></li><li><a href="/novel/57">رمان رستاخیز شیطان</a></li><li><a href="/novel/58">رمان سایه مرگ</a></li><li><a href="/novel/59">رمان جزیره گرگ ها</a></li><li><a href="/novel/60">رمان ندای مرموز</a></li><li><a href="/novel/61">رمان دلاوران جهنم</a></li><li><a href="/novel/62">رمان ارباب تک عمارت</a></li><li><a href="/novel/63">رمان همزاد من</a></li><li><a href="/novel/64">رمان ارباب زاده</a></li><li><a href="/novel/67">رمان راز گل بهارنارنج</a></li><li><a href="/novel/68">رمان پناه بی قراری</a></li><li><a href="/novel/69">رمان ستاره پنهان</a></li><li><a href="/novel/70">رمان ماهین</a></li><li><a href="/novel/71">رمان من صاحبشم</a></li><li><a href="/novel/72">رمان ترس رهایی ۱</a></li><li><a href="/novel/73">رمان ترس رهایی ۲</a></li><li><a href="/novel/74">رمان او خلافکار نیست</a></li><li><a href="/novel/75">رمان طالع نحس</a></li><li><a href="/novel/76">رمان داهور</a></li><li><a href="/novel/77">رمان کابوس</a></li><li><a href="/novel/78">رمان ایروس</a></li><li><a href="/novel/79">رمان معشوقه جذاب ارباب</a></li><li><a href="/novel/80">رمان داهور</a></li><li><a href="/novel/81">رمان غزل عاشقی</a></li><li><a href="/novel/82">رمان اندوه شیرین عاشقی</a></li><li><a href="/novel/83">رمان سفید بخت</a></li><li><a href="/novel/84">رمان کوله بار عهد</a></li><li><a href="/novel/85">رمان در امتداد حسرت</a></li><li><a href="/novel/86">رمان شلیک در شب</a></li><li><a href="/novel/87">رمان امشب اشکی می‌ریزد</a></li><li><a href="/novel/88">رمان داوطلبان مرگ</a></li><li><a href="/novel/89">رمان پیشگویی نحس</a></li><li><a href="/novel/90">رمان گلورنگ در اتش</a></li><li><a href="/novel/91">رمان عهدی در پناه ماردیا</a></li><li><a href="/novel/92">رمان عرش تقاص جلد دوم</a></li><li><a href="/novel/93">رمان عرش قدرت جلد اول</a></li><li><a href="/novel/94">رمان هیزلثورن</a></li><li><a href="/novel/95">رمان نذار جنگ وارد شود</a></li><li><a href="/novel/96">رمان تازیانه و عشق</a></li><li><a href="/novel/97">رمان دشمن جون</a></li><li><a href="/novel/98">رمان ساعت زندگی هفت و پنجاه و نه دقیقس</a></li><li><a href="/novel/99">رمان زندان بان</a></li><li><a href="/novel/100">رمان تیمارستانی ها</a></li><li><a href="/novel/101">رمان راهنمای کشف قتل از یک دختر خوب ¹</a></li><li><a href="/novel/102">رمان دختر خوب خون بد 2</a></li><li><a href="/novel/103">رمان خوب مثل مرده ها ۳</a></li><li><a href="/novel/104">رمان جوانه سیاه عشق</a></li><li><a href="/novel/105">رمان به گذشته برگردیم</a></li><li><a href="/novel/106">رمان دختران ربوده شده</a></li><li><a href="/novel/107">رمان زمستان چمدانش را خواهد بست</a></li><li><a href="/novel/108">رمان آمور</a></li><li><a href="/novel/109">رمان اینجا جای ماندن نیست</a></li><li><a href="/novel/110">رمان دارمت و ندارمت انگار</a></li><li><a href="/novel/111">رمان نه ماه بودم نه پری</a></li><li><a href="/novel/112">رمان کابوس رویایی</a></li><li><a href="/novel/113">رمان نعمتی در لباس محنت</a></li><li><a href="/novel/114">رمان نانا</a></li><li><a href="/novel/115">رمان دکتران جذاب</a></li><li><a href="/novel/116">رمان تکه تکه ام کن</a></li><li><a href="/novel/117">رمان بهایش را کامل پرداخت کن</a></li><li><a href="/novel/118">رمان سها</a></li><li><a href="/novel/119">رمان یک بار بهم بگو دوستم داری</a></li><li><a href="/novel/120">رمان دلم اغوشت را میخواهد</a></li><li><a href="/novel/121">رمان نیمه شب خاکسترها</a></li><li><a href="/novel/122">رمان مهره اعتماد</a></li><li><a href="/novel/123">رمان بله میگویم</a></li><li><a href="/novel/124">رمان هرگز نگو هرگز</a></li><li><a href="/novel/125">رمان به همه چیز پایان بده</a></li><li><a href="/novel/126">رمان به همه چیز پایان بده</a></li><li><a href="/novel/127">رمان شیاطین سیاه فرشتگان سفید ادم های خاکستری</a></li><li><a href="/novel/128">رمان هیچکسان ۴</a></li><li><a href="/novel/129">رمان هیچکسان ۱</a></li><li><a href="/novel/130">رمان هیچکسان ۳</a></li><li><a href="/novel/131">رمان هیچکسان ۲</a></li><li><a href="/novel/132">رمان رقس مرگ</a></li><li><a href="/novel/133">رمان از سئول تا طهرون</a></li><li><a href="/novel/134">رمان ایه عشق بخوان</a></li><li><a href="/novel/135">رمان خفقان</a></li><li><a href="/novel/136">رمان تمام انچه دارمی</a></li><li><a href="/novel/137">رمان ملکه ای از خاکستر</a></li><li><a href="/novel/138">رمان رئوس</a></li><li><a href="/novel/139">رمان دوباره زندگی</a></li><li><a href="/novel/140">رمان سراب نگاه تو</a></li><li><a href="/novel/141">رمان میم مثل مرد</a></li><li><a href="/novel/142">رمان بامداد خمار</a></li><li><a href="/novel/143">رمان عروس جن</a></li><li><a href="/novel/144">رمان عشق اجباری</a></li><li><a href="/novel/145">رمان تصادف شیرین</a></li><li><a href="/novel/146">رمان دنیای من</a></li><li><a href="/novel/147">رمان آواز قو</a></li><li><a href="/novel/148">رمان ققنوس</a></li><li><a href="/novel/149">رمان دختر خوب</a></li><li><a href="/novel/150">رمان مرا دریاب</a></li><li><a href="/novel/151">رمان زمزمه های مرموز عشق</a></li><li><a href="/novel/152">رمان ارمینا</a></li><li><a href="/novel/153">رمان روا جلد سوم</a></li><li><a href="/novel/154">رمان روا جلد دوم</a></li><li><a href="/novel/155">رمان روا جلد اول</a></li><li><a href="/novel/156">رمان جسد های شیشه ای</a></li><li><a href="/novel/157">رمان جسد های شیشه ای 2</a></li><li><a href="/novel/158">رمان روزی روزگاری یک قلب شیطان</a></li><li><a href="/novel/159">رمان روزی که با خون زرین نوشته شد 2</a></li><li><a href="/novel/160">رمان فاصله جلد اول</a></li><li><a href="/novel/161">رمان انفجار جلد دوم</a></li><li><a href="/novel/162">رمان فداکار</a></li><li><a href="/novel/163">رمان تو به من احساس میدهی</a></li><li><a href="/novel/164">رمان هکر خواموش</a></li><li><a href="/novel/165">رمان هتل شاویس</a></li><li><a href="/novel/166">رمان عشق کیلویی چند</a></li><li><a href="/novel/167">رمان عشق و یک دروغ</a></li><li><a href="/novel/168">رمان هیچکسان 5</a></li><li><a href="/novel/169">رمان عشق و مکافات 2</a></li><li><a href="/novel/170">رمان جفت پادشاه</a></li><li><a href="/novel/171">رمان اسیر فرمانده</a></li><li><a href="/novel/172">رمان حوالی وهم</a></li><li><a href="/novel/173">رمان جادوی زمان</a></li><li><a href="/novel/174">رمان چراغونی</a></li><li><a href="/novel/175">رمان کنت لیمویی</a></li><li><a href="/novel/176">رمان مه زده</a></li><li><a href="/novel/177">رمان جنازه بی کفن</a></li><li><a href="/novel/178">رمان عروس فرانسوی</a></li><li><a href="/novel/179">رمان فرزند من</a></li><li><a href="/novel/180">رمان در دست تعمیر</a></li><li><a href="/novel/181">رمان سلطه گر چموش</a></li><li><a href="/novel/182">رمان هزار توی احساسی</a></li><li><a href="/novel/183">رمان طلسم ماه پیشنهادی</a></li><li><a href="/novel/184">رمان ارتعاش</a></li><li><a href="/novel/185">رمان ازیلت</a></li><li><a href="/novel/186">رمان اسیر یک روانی</a></li><li><a href="/novel/187">رمان شاهزاده خون</a></li><li><a href="/novel/188">رمان دخمه شیطان</a></li><li><a href="/novel/189">رمان کین پورش</a></li><li><a href="/novel/190">رمان دارای من باش</a></li><li><a href="/novel/191">رمان تک پیک</a></li><li><a href="/novel/192">رمان ماه خون</a></li><li><a href="/novel/193">رمان خون شیرین</a></li><li><a href="/novel/194">رمان وقتی مال من شدی</a></li><li><a href="/novel/195">رمان معشوقه فراری استاد</a></li><li><a href="/novel/196">رمان معشوقه جاسوس</a></li><li><a href="/novel/197">رمان تقاطع</a></li><li><a href="/novel/198">رمان آواز خاموش</a></li><li><a href="/novel/199">رمان مرواریدب در صدف</a></li><li><a href="/novel/200">رمان من خیابانی نیستم</a></li><li><a href="/novel/201">رمان میوه ممنوع</a></li><li><a href="/novel/203">رمان انتقام خون ۳ جلد</a></li><li><a href="/novel/204">رمان انتقام خون ۳ جلد</a></li><li><a href="/novel/205">رمان انتقام خون ۳ جلد</a></li><li><a href="/novel/206">رمان معجون دو جلد کامل</a></li><li><a href="/novel/207">رمان لیالی</a></li><li><a href="/novel/208">رمان دریچه</a></li><li><a href="/novel/209">رمان ترنج</a></li><li><a href="/novel/210">رمان کلالت ۱</a></li><li><a href="/novel/211">رمان کلالت ۲</a></li><li><a href="/novel/212">رمان رد پای یاس ها</a></li><li><a href="/novel/213">رمان یلدا</a></li><li><a href="/novel/214">رمان بر من بتاب</a></li><li><a href="/novel/215">رمان نگین قلبم</a></li><li><a href="/novel/216">رمان ماه نشان</a></li><li><a href="/novel/217">رمان بی راهه</a></li><li><a href="/novel/218">رمان آبادیس</a></li><li><a href="/novel/219">رمان فندک طلایی</a></li><li><a href="/novel/220">رمان ماهی</a></li><li><a href="/novel/221">رمان بازنده ها نمیخندند</a></li><li><a href="/novel/222">رمان بن بست بهشت</a></li><li><a href="/novel/223">رمان آوای فاخته</a></li><li><a href="/novel/224">رمان سپیدار های آشنا جلد اول</a></li><li><a href="/novel/225">رمان سپیدار های آشنا جلد دوم</a></li><li><a href="/novel/226">رمان بن بست مجنون</a></li><li><a href="/novel/227">رمان ملکه‌مذکر جلد ۱</a></li><li><a href="/novel/228">رمان بذر هوس</a></li><li><a href="/novel/229">رمان سایه قصر</a></li><li><a href="/novel/230">رمان دراگون 4</a></li><li><a href="/novel/231">رمان هیژا</a></li><li><a href="/novel/232">رمان ماتیلدا</a></li><li><a href="/novel/233">رمان تاریم ترین لذت</a></li><li><a href="/novel/234">رمان سیمگون</a></li><li><a href="/novel/235">رمان ماه من بمان</a></li><li><a href="/novel/236">رمان سیمگون</a></li><li><a href="/novel/237">رمان شیطان یاغی</a></li><li><a href="/novel/239">رمان کلاکت جلد دوم</a></li><li><a href="/novel/240">رمان تمنای وصال</a></li><li><a href="/novel/241">رمان زمین به شکل احمقانه ای گرد است</a></li><li><a href="/novel/242">رمان ما دیوانه زاده می شویم</a></li><li><a href="/novel/243">رمان شاهکار</a></li><li><a href="/novel/244">رمان آینه ای در برابر آینه ات می گذارم</a></li><li><a href="/novel/245">رمان موژان من</a></li><li><a href="/novel/246">رمان بزن بهادر</a></li><li><a href="/novel/247">رمان زهر آلود</a></li><li><a href="/novel/248">رمان دایاق</a></li><li><a href="/novel/249">رمان نامشروع</a></li><li><a href="/novel/250">رمان نیمه مست</a></li><li><a href="/novel/251">رمان جبرانی برای فردا جلد اول</a></li><li><a href="/novel/252">رمان جبرانی برای فردا جلد دوم</a></li><li><a href="/novel/253">رمان تو متعلق به منی جلد دوم</a></li><li><a href="/novel/254">رمان غم ابرا</a></li><li><a href="/novel/255">رمان دانشجوی تنگ من جلد اول</a></li><li><a href="/novel/256">رمان دانشجوی تنگ من جلد دوم</a></li><li><a href="/novel/257">رمان مرگ خورشید</a></li><li><a href="/novel/258">رمان هوس شیطان</a></li><li><a href="/novel/259">رمان سرنوشت عجیب</a></li><li><a href="/novel/260">رمان بهترین اشتباه او</a></li><li><a href="/novel/261">رمان شهر بی شهرزاد</a></li><li><a href="/novel/262">رمان آشور</a></li><li><a href="/novel/263">رمان سوگلی سالهای پیری</a></li><li><a href="/novel/264">رمان خوب های بد بد های خوب</a></li><li><a href="/novel/265">رمان آدمای شهر حسود</a></li><li><a href="/novel/266">رمان داروغه</a></li><li><a href="/novel/267">رمان سر زده</a></li><li><a href="/novel/268">رمان هرکسی به جز تو</a></li><li><a href="/novel/269">رمان یاکان</a></li><li><a href="/novel/270">رمان آکادمی خون آشام</a></li><li><a href="/novel/271">رمان مالک</a></li><li><a href="/novel/272">رمان بی پناهی همراز</a></li><li><a href="/novel/273">رمان عطشی بی مانند</a></li><li><a href="/novel/274">رمان پریژه</a></li><li><a href="/novel/275">رمان حرام زاده بی رحم</a></li><li><a href="/novel/276">رمان مهوا</a></li><li><a href="/novel/277">رمان نیما</a></li><li><a href="/novel/278">رمان میسوزم و میرقصم</a></li><li><a href="/novel/279">رمان ناتو</a></li><li><a href="/novel/280">رمان نیش عقرب</a></li><li><a href="/novel/281">رمان از کیمیای مهر</a></li><li><a href="/novel/282">رمان یار مجنون</a></li><li><a href="/novel/283">رمان لحظه ای با ونوس</a></li><li><a href="/novel/284">رمان منجی من</a></li><li><a href="/novel/285">رمان آن سوی بال های سنجاقک</a></li><li><a href="/novel/286">رمان آوانگارد</a></li><li><a href="/novel/287">رمان بین ما یک راز بود</a></li><li><a href="/novel/288">رمان از گناه اغوا تا زنار ملک</a></li><li><a href="/novel/289">رمان عروس جلد اول</a></li><li><a href="/novel/290">رمان جفت جلد دوم</a></li><li><a href="/novel/291">رمان تو متعلق به منی جلد دوم دارلینک</a></li><li><a href="/novel/292">رمان شوگر ددی</a></li><li><a href="/novel/293">رمان مجنون گناه کار جلد 1</a></li><li><a href="/novel/294">رمان مجنون گناه کار جلد ۲</a></li><li><a href="/novel/295">رمان الهه غم</a></li><li><a href="/novel/296">رمان غنیمت لحضه ها</a></li><li><a href="/novel/297">رمان آدم باش</a></li><li><a href="/novel/298">رمان یاسمن</a></li><li><a href="/novel/299">رمان به گناه آمده ام؟</a></li><li><a href="/novel/300">رمان جاوید در من</a></li><li><a href="/novel/301">رمان فتنه</a></li><li><a href="/novel/302">رمان قیصر</a></li><li><a href="/novel/303">رمان رخساره</a></li><li><a href="/novel/304">رمان جان شهرزاد</a></li><li><a href="/novel/305">رمان لی لی جان</a></li><li><a href="/novel/306">رمان عشق تا جنون</a></li><li><a href="/novel/307">رمان زنجیر و زر</a></li><li><a href="/novel/308">رمان لیتوپس</a></li><li><a href="/novel/309">رمان مارتینگ</a></li><li><a href="/novel/310">رمان مادمازل</a></li><li><a href="/novel/311">رمان طرار</a></li><li><a href="/novel/312">رمان نخجیر شیطان</a></li><li><a href="/novel/313">رمان مهسان</a></li><li><a href="/novel/315">رمان فاجعه متحرک</a></li><li><a href="/novel/316">رمان بلای دوست داشتنی 1گگ</a></li><li><a href="/novel/317">رمان فرا بنفش</a></li><li><a href="/novel/318">رمان مرمری بی حسی</a></li><li><a href="/novel/319">رمان تیه طلا</a></li><li><a href="/novel/320">رمان حس خفته</a></li><li><a href="/novel/321">رمان دیو و دلبر (تیدا)</a></li><li><a href="/novel/322">رمان بانوی دلبر</a></li><li><a href="/novel/323">رمان رئیس مغرور من</a></li><li><a href="/novel/324">رمان وفاداری پیچیده جلد 1</a></li><li><a href="/novel/325">رمان احساسات پیچیده جلد دو</a></li><li><a href="/novel/326">رمان غرور پیچیده 3</a></li><li><a href="/novel/327">رمان روابط پیچیده 4</a></li><li><a href="/novel/328">رمان قلب های پیچیده 5</a></li><li><a href="/novel/329">رمان شهوت پیچیده 6</a></li><li><a href="/novel/330">رمان عروس</a></li><li><a href="/novel/331">رمان اشراق درخت گوجه سبز</a></li><li><a href="/novel/332">رمان در تبعید آغوش تو</a></li><li><a href="/novel/333">رمان طنین یک فریاد</a></li><li><a href="/novel/334">رمان یک طرفه</a></li><li><a href="/novel/335">رمان سایه رویا</a></li><li><a href="/novel/336">رمان تو از کجا پیدات شد</a></li><li><a href="/novel/337">رمان عشق و ترس 1</a></li><li><a href="/novel/338">رمان نسیان جلد 2</a></li><li><a href="/novel/339">رمان فرار دردسر ساز</a></li><li><a href="/novel/340">رمان بهت گفتم دوستت دارم؟</a></li><li><a href="/novel/341">رمان پا به پای خورشید</a></li><li><a href="/novel/342">رمان وصله ناجور دل</a></li><li><a href="/novel/343">رمان داغ گناه</a></li><li><a href="/novel/344">رمان طلایه</a></li><li><a href="/novel/345">رمان گاهی دست ما نیست</a></li><li><a href="/novel/346">رمان انگلیسی کثیف</a></li><li><a href="/novel/347">رمان یاکان</a></li><li><a href="/novel/348">رمان پسر خاله</a></li><li><a href="/novel/349">رمان تمام عیار</a></li><li><a href="/novel/350">رمان عشق مخفی</a></li><li><a href="/novel/351">رمان زندگی عسلی</a></li><li><a href="/novel/352">رمان وارث الهه ماه</a></li><li><a href="/novel/353">رمان گلپر</a></li><li><a href="/novel/354">رمان کلبه</a></li><li><a href="/novel/355">رمان از چشمم افتادی</a></li><li><a href="/novel/356">رمان یکی بود یکی نبود</a></li><li><a href="/novel/357">رمان ریسمان</a></li><li><a href="/novel/358">رمان حکم خون</a></li><li><a href="/novel/359">رمان عشق های ماندگار</a></li><li><a href="/novel/360">رمان دایان</a></li><li><a href="/novel/361">رمان در ازای سکوت</a></li><li><a href="/novel/362">رمان دامان</a></li><li><a href="/novel/363">رمان زهر شیرین</a></li><li><a href="/novel/364">رمان الارز</a></li><li><a href="/novel/365">رمان لطف</a></li><li><a href="/novel/366">رمان کفاره</a></li><li><a href="/novel/367">رمان اوانگارد</a></li><li><a href="/novel/368">رمان پریژه</a></li><li><a href="/novel/369">رمان نان و کلمات</a></li><li><a href="/novel/370">رمان دود و زخم</a></li><li><a href="/novel/371">رمان روح ها و استخوان های در هم شکسته</a></li><li><a href="/novel/372">رمان گنجی به نام عشق</a></li><li><a href="/novel/373">رمان چتر بی باران</a></li><li><a href="/novel/374">رمان شارلاتان</a></li><li><a href="/novel/375">رمان منجی من</a></li><li><a href="/novel/376">رمان کورچاک</a></li><li><a href="/novel/377">رمان توکا پرنده کوچک</a></li><li><a href="/novel/378">رمان زنانگی - زیر خواب</a></li><li><a href="/novel/379">رمان آشومه</a></li><li><a href="/novel/380">رمان وقتی خوابم مرا ببوس</a></li><li><a href="/novel/381">رمان مرداب فریب</a></li><li><a href="/novel/382">رمان آلباترو</a></li><li><a href="/novel/383">رمان خانه جنسی</a></li><li><a href="/novel/384">رمان غم ابرا</a></li><li><a href="/novel/385">رمان آن شب</a></li><li><a href="/novel/386">رمان یک تصمیم ناگهانی</a></li><li><a href="/novel/387">رمان فریاد سکوت</a></li><li><a href="/novel/388">رمان خوش برو رو</a></li><li><a href="/novel/389">رمان دختر خوانده</a></li><li><a href="/novel/390">رمان مایدا</a></li><li><a href="/novel/391">رمان معشوقه جذاب اربااب</a></li><li><a href="/novel/392">رمان شاپرک تنها</a></li><li><a href="/novel/393">رمان نغمه شب</a></li><li><a href="/novel/394">رمان خانه ایران</a></li><li><a href="/novel/395">رمان سونا محتاب</a></li><li><a href="/novel/396">رمان هیار</a></li><li><a href="/novel/397">رمان رام نشدنی</a></li><li><a href="/novel/398">رمان هم قفس عقاب</a></li><li><a href="/novel/399">رمان دالاهو</a></li><li><a href="/novel/400">رمان فال نیک</a></li><li><a href="/novel/401">رمان به سلامتی یک شکوفه زیر تگرگ</a></li><li><a href="/novel/402">رمان بانوی رنگی</a></li><li><a href="/novel/403">رمان تو خاطره نشدی</a></li><li><a href="/novel/404">رمان شبی در پروجا</a></li><li><a href="/novel/405">رمان چوب خط اوهام</a></li><li><a href="/novel/406">رمان لهیب</a></li><li><a href="/novel/407">رمان تو را در گوش خدا آرزو کردم</a></li><li><a href="/novel/408">رمان کرانه های اسمان</a></li><li><a href="/novel/409">رمان برهنه زیر باران</a></li><li><a href="/novel/410">رمان مهوا</a></li><li><a href="/novel/411">رمان دامان</a></li><li><a href="/novel/412">رمان آمیخته به تعصب</a></li><li><a href="/novel/413">رمان بر من بتاب</a></li><li><a href="/novel/414">رمان رولت روسی</a></li><li><a href="/novel/415">رمان ماه نشان</a></li><li><a href="/novel/416">رمان مرواریدی در صدف</a></li><li><a href="/novel/417">رمان هیلر</a></li><li><a href="/novel/418">رمان جان آسای</a></li><li><a href="/novel/419">رمان نایف</a></li><li><a href="/novel/420">رمان الارز</a></li><li><a href="/novel/421">رمان ارثیه ابدی</a></li><li><a href="/novel/422">رمان ماهرو</a></li><li><a href="/novel/423">رمان درناز</a></li><li><a href="/novel/424">رمان نگین قلبم</a></li><li><a href="/novel/425">رمان سرمست</a></li><li><a href="/novel/426">رمان وصله جان</a></li><li><a href="/novel/427">رمان پاکدخت</a></li><li><a href="/novel/428">رمان شاپرک تنها</a></li><li><a href="/novel/429">رمان آوای زندگی</a></li><li><a href="/novel/430">رمان کاکتوس آبی</a></li><li><a href="/novel/431">رمان سایه پرستو</a></li><li><a href="/novel/432">رمان میان عشق و آیینه</a></li><li><a href="/novel/433">رمان زندگی غیر مشترک</a></li><li><a href="/novel/434">رمان لاینحل</a></li><li><a href="/novel/435">رمان فریبانه</a></li><li><a href="/novel/436">رمان مرزی یان برزخ 1</a></li><li><a href="/novel/437">رمان مرزی میان برزخ 2</a></li><li><a href="/novel/438">رمان ماه بانو</a></li><li><a href="/novel/439">رمان اتللو</a></li><li><a href="/novel/440">رمان جان و شوکران</a></li><li><a href="/novel/441">رمان در ازای سکوت</a></li><li><a href="/novel/442">رمان در حسرت آغوش تو</a></li><li><a href="/novel/443">رمان گرگ زاده سوفیا</a></li><li><a href="/novel/444">رمان برایان</a></li><li><a href="/novel/445">رمان هم دوست و هم دشمن</a></li><li><a href="/novel/446">رمان دو زن دو فرشته</a></li><li><a href="/novel/447">رمان سوغات مهتاب</a></li><li><a href="/novel/448">رمان ژولیوس سزار</a></li><li><a href="/novel/449">رمان مرثیه برف</a></li><li><a href="/novel/450">رمان در پس افسانه ها</a></li><li><a href="/novel/451">رمان عمارت</a></li><li><a href="/novel/452">رمان عطاری گمشده</a></li><li><a href="/novel/453">رمان هزار قدم در دل شب</a></li><li><a href="/novel/454">رمان کوسه</a></li><li><a href="/novel/455">رمان یک عاشقانه حرام</a></li><li><a href="/novel/456">رمان تاوان خیانت 1</a></li><li><a href="/novel/457">رمان تاوان خیانت 2</a></li><li><a href="/novel/458">رمان تاپان خیانت 3</a></li><li><a href="/novel/459">رمان تاوان خیانت 4</a></li><li><a href="/novel/460">رمان شب های سفید</a></li><li><a href="/novel/461">رمان شب های روشن</a></li><li><a href="/novel/462">رمان مدیسا</a></li><li><a href="/novel/463">رمان هوای بارونی</a></li><li><a href="/novel/464">رمان روزگار تنهایی</a></li><li><a href="/novel/465">رمان هم اغوش باد</a></li><li><a href="/novel/466">رمان صلیب شکسته</a></li><li><a href="/novel/467">رمان تشریفات</a></li><li><a href="/novel/468">رمان آخرین نفر</a></li><li><a href="/novel/469">رمان آندرومدا</a></li><li><a href="/novel/470">رمان پسر خاله های هات</a></li><li><a href="/novel/471">رمان من خواهرت نیستم</a></li><li><a href="/novel/472">رمان بالرین سرخ من</a></li><li><a href="/novel/473">رمان خانم باش</a></li><li><a href="/novel/474">رمان نیش سرخ</a></li><li><a href="/novel/475">رمان هیولای بی رحم من</a></li><li><a href="/novel/476">رمان حنا دختری در مزرعه ¹</a></li><li><a href="/novel/477">رمان حنا دختری در مزرعه²</a></li><li><a href="/novel/478">رمان حنا دختری در مزرعه ³</a></li><li><a href="/novel/479">رمان حنا دختری در مزرعه ⁴</a></li><li><a href="/novel/480">رمان حنا دختری در مزرعه ⁵</a></li><li><a href="/novel/481">رمان لیدی محله شاه خط محله ¹</a></li><li><a href="/novel/482">رمان لیدی محله شاه خط محله ²</a></li><li><a href="/novel/483">رمان تمنا</a></li><li><a href="/novel/484">رمان خورشید و یخ</a></li><li><a href="/novel/485">رمان عطر شقایق</a></li><li><a href="/novel/486">رمان کمی برایم عشق دم کن</a></li><li><a href="/novel/487">رمان سلبریتی</a></li><li><a href="/novel/488">رمان خزان</a></li><li><a href="/novel/489">رمان تاریکی شهرت</a></li><li><a href="/novel/490">رمان مال من</a></li><li><a href="/novel/491">رمان فودوشین</a></li><li><a href="/novel/492">رمان افسونگر مسترد</a></li><li><a href="/novel/493">رمان ملاتونین</a></li><li><a href="/novel/494">رمان ارغوان عاشقی استاد</a></li><li><a href="/novel/495">رمان مرگ خوش</a></li><li><a href="/novel/496">رمان باید عاشق شد</a></li><li><a href="/novel/497">رمان عشق در شهری کوچک</a></li><li><a href="/novel/498">رمان خواب و بیدار</a></li><li><a href="/novel/499">رمان آقای مهربون خانم خوش زبون</a></li><li><a href="/novel/500">رمان تصویر تلخ یک نقاش</a></li><li><a href="/novel/501">رمان نخستین عشق</a></li><li><a href="/novel/502">رمان فریال</a></li><li><a href="/novel/503">رمان سرکار خانم وروجک</a></li><li><a href="/novel/504">رمان شرط دلبری</a></li><li><a href="/novel/505">رمان تابو شکنی عاشقانه</a></li><li><a href="/novel/506">رمان خون برای نفس</a></li><li><a href="/novel/507">رمان من دختر ابراهیم</a></li><li><a href="/novel/508">رمان تاروت</a></li></ul></section></body>
+</html>
