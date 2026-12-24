@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>خواندن آنلاین رمان | رمانیسم</title>
+<meta name="description" content="رمان‌های رمانیسم را آنلاین و بدون دانلود بخوانید؛ ادامه‌ی مطالعه از همان صفحه‌ای که رها کرده‌اید.">
+<link rel="icon" href="https://romanism.ir/logo.jpg">
+<script>
+(function(){try{var t=localStorage.getItem('romanism-theme');
+if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.dataset.theme=t;
+var pal=localStorage.getItem('romanism-palette');
+if(['brown','purple','teal','rose','blue','green'].indexOf(pal)>-1)document.documentElement.dataset.palette=pal;
+}catch(e){document.documentElement.dataset.theme='dark';}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ee;--surface:#fffdf9;--surface2:#f3eee5;--text:#26221c;--muted:#7a7264;--line:#e5ddcf;
+--accent:#8a5a2b;--accent2:#b07a3f;--accent-soft:#f0e2cf;--on-accent:#fffaf2;--shadow-sm:0 4px 14px rgba(90,64,32,.08)}
+html[data-theme="dark"]{--bg:#0d0f13;--surface:#171b23;--surface2:#1e242f;--text:#f2efe9;--muted:#9aa3b2;--line:#262d3a;
+--accent:#d9a45b;--accent2:#e8bc7d;--accent-soft:#2c2417;--on-accent:#211806;--shadow-sm:0 4px 14px rgba(0,0,0,.35)}
+html[data-palette="purple"]{--accent:#6d4bb8;--accent2:#8b6fd6;--accent-soft:#e9e2f8;--on-accent:#fff;--bg:#f5f2fb}
+html[data-palette="purple"][data-theme="dark"]{--accent:#b79af0;--accent2:#cdb4ff;--accent-soft:#2a2140;--on-accent:#1d1430;--bg:#100d17}
+html[data-palette="teal"]{--accent:#0f766e;--accent2:#14b8a6;--accent-soft:#d7f0ec;--on-accent:#fff;--bg:#f0f7f5}
+html[data-palette="teal"][data-theme="dark"]{--accent:#5eead4;--accent2:#99f6e4;--accent-soft:#12332f;--on-accent:#04211d;--bg:#0a1214}
+html[data-palette="rose"]{--accent:#be3455;--accent2:#e0567a;--accent-soft:#fbe3ea;--on-accent:#fff;--bg:#fbf2f4}
+html[data-palette="rose"][data-theme="dark"]{--accent:#fb9db4;--accent2:#ffc2d1;--accent-soft:#3a1c26;--on-accent:#2b0f18;--bg:#140d10}
+html[data-palette="blue"]{--accent:#2563eb;--accent2:#4f83f1;--accent-soft:#dfeaff;--on-accent:#fff;--bg:#f1f5fd}
+html[data-palette="blue"][data-theme="dark"]{--accent:#93c5fd;--accent2:#bfdbfe;--accent-soft:#1c2a44;--on-accent:#0b1c38;--bg:#0b101c}
+html[data-palette="green"]{--accent:#3f7d2c;--accent2:#5da244;--accent-soft:#e4f0dc;--on-accent:#fff;--bg:#f3f7ee}
+html[data-palette="green"][data-theme="dark"]{--accent:#a7d68f;--accent2:#c4e8ae;--accent-soft:#22331a;--on-accent:#16240f;--bg:#0d120b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Vazirmatn",Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 56px}
+header{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 84%,transparent);border-bottom:1px solid var(--line)}
+.header-in{max-width:1120px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0}
+.brand h1{margin:0;font-size:1.2rem;font-weight:900}
+.brand p{margin:1px 0 0;color:var(--muted);font-size:.82rem}
+.icon-btn{flex:none;width:44px;height:44px;border-radius:16px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.icon-btn svg{width:22px;height:22px}
+.back{flex:none;text-decoration:none;font-weight:700;font-size:.88rem;background:var(--surface);border:1px solid var(--line);padding:11px 14px;border-radius:16px;color:var(--text);box-shadow:var(--shadow-sm)}
+.hero{padding:24px 2px 4px}
+.hero h2{margin:0 0 6px;font-size:clamp(1.4rem,5vw,2rem);font-weight:900}
+.hero p{margin:0;color:var(--muted);line-height:1.9;font-size:.94rem}
+.search{display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 14px;height:48px;box-shadow:var(--shadow-sm);margin-top:16px}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.search svg{width:20px;height:20px;color:var(--muted);flex:none}
+.search input{flex:1;border:0;background:none;outline:none;min-width:0}
+.count{color:var(--muted);font-size:.88rem;margin:12px 2px 0}
+.sec{margin-top:26px}
+.sec h3{margin:0 0 12px;font-size:1.05rem;font-weight:900}
+.list{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:16px}
+@media(min-width:760px){.list{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1020px){.list{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-sm);padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.code{align-self:flex-start;font-size:.72rem;font-weight:700;background:var(--accent-soft);color:var(--accent);padding:3px 10px;border-radius:999px}
+.card h4{margin:0;font-size:1rem;font-weight:800;line-height:1.6}
+.author{color:var(--muted);font-size:.85rem}
+.prog{height:7px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px}
+.prog-txt{color:var(--muted);font-size:.78rem}
+.read{margin-top:auto;text-align:center;text-decoration:none;font-weight:800;font-size:.88rem;white-space:nowrap;
+background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);padding:10px;border-radius:13px;box-shadow:var(--shadow-sm)}
+.state{text-align:center;padding:56px 20px;color:var(--muted);line-height:2}
+.more-wrap{text-align:center;margin-top:26px}
+.more-all{padding:13px 36px;border-radius:16px;font-weight:800;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+footer{margin-top:44px;color:var(--muted);font-size:.85rem;text-align:center;line-height:2}
+footer a{color:var(--accent);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<header><div class="header-in">
+  <div class="brand"><h1>خواندن آنلاین</h1><p id="brandSub">رمانیسم · در حال بارگذاری…</p></div>
+  <a class="back" href="https://romanism.ir/">کتابخانه</a>
+  <button class="icon-btn" id="themeBtn" type="button" aria-label="تغییر تم روشن و مشکی"></button>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <h2>بدون دانلود، همین‌جا بخون</h2>
+    <p>هر رمانی رو باز کنی، تا هر صفحه‌ای که بخونی ذخیره می‌شه و دفعه‌ی بعد از همون‌جا ادامه می‌دی.</p>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="search" type="search" placeholder="جستجوی رمان یا نویسنده…" autocomplete="off"></label>
+    <p class="count" id="count"></p>
+  </section>
+  <section class="sec" id="continueSec" hidden>
+    <h3>ادامه‌ی مطالعه</h3>
+    <div class="list" id="continueList" style="margin-top:0"></div>
+  </section>
+  <section class="list" id="list"></section>
+  <div class="more-wrap" id="moreWrap" hidden><button class="more-all" id="moreAll" type="button">نمایش بیشتر</button></div>
+  <footer>بخشی از <a href="https://romanism.ir/">romanism.ir</a> · کانال سروش: <a href="https://splus.ir/romanismm" target="_blank" rel="noopener">splus.ir/romanismm</a></footer>
+</main>
+<script>
+"use strict";
+var POSTS_URL="https://raw.githubusercontent.com/binerri/chanel-files/main/posts.json";
+var PAGE=60;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var ICON_SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+var ICON_MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+function applyTheme(t,save){document.documentElement.dataset.theme=t;$("themeBtn").innerHTML=t==="dark"?ICON_SUN:ICON_MOON;
+if(save)try{localStorage.setItem("romanism-theme",t)}catch(e){}}
+applyTheme(document.documentElement.dataset.theme||"dark",false);
+$("themeBtn").onclick=function(){applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark",true)};
+
+function cleanTitle(f){return String(f||"").replace(/\.pdf$/i,"").replace(/@romanismm/gi,"").replace(/\s+/g," ").trim()||"بدون نام"}
+function authorOf(desc){
+  var m=String(desc||"").match(/نویسنده\s*:?\s*([^\n]+)/);
+  if(!m)return "";
+  return m[1].replace(/#/g," ").replace(/_/g," ").replace(/\s+/g," ").trim();
+}
+function progressOf(code){
+  try{var p=JSON.parse(localStorage.getItem("romanism-progress-"+code)||"null");
+  if(p&&p.page>0&&p.total>0)return p}catch(e){}
+  return null;
+}
+var all=[],filtered=[],shown=PAGE,query="";
+function card(n){
+  var p=progressOf(n.code);
+  var pct=p?Math.min(100,Math.round(p.page/p.total*100)):0;
+  return '<article class="card"><span class="code">کد '+esc(n.code)+'</span><h4>'+esc(n.title)+'</h4>'+
+    (n.author?'<div class="author">'+esc(n.author)+'</div>':'')+
+    (p?'<div class="prog"><i style="width:'+pct+'%"></i></div><div class="prog-txt">صفحه‌ی '+p.page.toLocaleString("fa-IR")+' از '+p.total.toLocaleString("fa-IR")+' · '+pct.toLocaleString("fa-IR")+'٪ خوانده شده</div>':'')+
+    '<a class="read" href="/read/'+esc(n.code)+'">'+(p?'ادامه‌ی خواندن':'خواندن آنلاین')+'</a></article>';
+}
+function render(){
+  var list=$("list");
+  if(!filtered.length){list.innerHTML='<div class="state" style="grid-column:1/-1">رمانی با این مشخصات پیدا نشد.</div>'}
+  else list.innerHTML=filtered.slice(0,shown).map(card).join("");
+  $("count").textContent=filtered.length?filtered.length.toLocaleString("fa-IR")+" رمان":"";
+  $("moreWrap").hidden=shown>=filtered.length;
+}
+function renderContinue(){
+  var started=all.filter(function(n){return progressOf(n.code)});
+  started.sort(function(a,b){return (progressOf(b.code).updated||0)-(progressOf(a.code).updated||0)});
+  if(!started.length){$("continueSec").hidden=true;return}
+  $("continueSec").hidden=false;
+  $("continueList").innerHTML=started.slice(0,8).map(card).join("");
+}
+function applyFilter(){
+  var q=query.trim();
+  filtered=all.filter(function(n){return !q||n.title.indexOf(q)>-1||n.author.indexOf(q)>-1});
+  shown=PAGE;render();
+}
+$("search").addEventListener("input",function(e){query=e.target.value;applyFilter()});
+$("moreAll").onclick=function(){shown+=PAGE;render()};
+fetch(POSTS_URL).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(posts){
+  all=posts.map(function(p){return{code:String(p.code),title:cleanTitle(p.file_name),author:authorOf(p.description)}})
+    .sort(function(a,b){return Number(b.code)-Number(a.code)});
+  $("brandSub").textContent="romanismm · "+all.length.toLocaleString("fa-IR")+" رمان";
+  renderContinue();applyFilter();
+}).catch(function(){
+  $("list").innerHTML='<div class="state" style="grid-column:1/-1">بارگذاری رمان‌ها نشد؛ اینترنتت رو چک کن و صفحه رو تازه کن.</div>';
+});
+</script>
+</body>
+</html>

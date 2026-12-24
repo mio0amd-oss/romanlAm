@@ -139,14 +139,16 @@ html[data-layout="row"] .list,html[data-layout="full"] .list{grid-template-colum
 .summary{color:var(--muted);font-size:.88rem;line-height:1.95;margin:0;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .summary.open{display:block}
-.card-actions{margin-top:auto;display:flex;gap:8px;align-items:center;padding-top:6px}
-.dl{flex:1;text-align:center;text-decoration:none;font-weight:800;font-size:.85rem;white-space:nowrap;
+.card-actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:6px}
+.read-btn{flex:1 1 44%;text-align:center;text-decoration:none;font-weight:800;font-size:.85rem;white-space:nowrap;background:var(--accent-soft);color:var(--accent);padding:9px 10px;border-radius:13px;transition:transform .25s var(--ease),filter .3s}
+.read-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.dl{flex:1 1 44%;text-align:center;text-decoration:none;font-weight:800;font-size:.85rem;white-space:nowrap;
   background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);
   padding:9px 10px;border-radius:13px;box-shadow:var(--shadow-sm);
   transition:transform .25s var(--ease),box-shadow .3s,filter .3s}
 .dl:hover{transform:translateY(-1px);filter:brightness(1.05);box-shadow:var(--shadow)}
 .dl:active{transform:scale(.97)}
-.more-btn{padding:9px 12px;border-radius:13px;background:var(--surface2);font-weight:700;font-size:.82rem;white-space:nowrap;color:var(--muted);
+.more-btn{flex:1 1 100%;padding:7px 12px;border-radius:13px;background:var(--surface2);font-weight:700;font-size:.82rem;white-space:nowrap;color:var(--muted);
   transition:transform .25s var(--ease),background-color .3s,color .3s}
 .more-btn:hover{color:var(--text)}
 
@@ -537,6 +539,7 @@ if (typeof document !== "undefined") (function () {
       (tags ? '<div class="tags">' + tags + "</div>" : "") +
       (n.summary ? '<p class="summary">' + esc(n.summary) + "</p>" : "") +
       '<div class="card-actions">' +
+      '<a class="read-btn" href="https://online.romanism.ir/read/' + esc(n.code) + '">خواندن آنلاین</a>' +
       '<a class="dl" href="' + esc(n.url) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16"/></svg>دانلود PDF</a>' +
       (n.summary.length > 180 ? '<button type="button" class="more-btn">بیشتر</button>' : "") +
       "</div></div></article>";
