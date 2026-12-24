@@ -12,6 +12,9 @@ document.documentElement.dataset.theme=t;
 var pal=localStorage.getItem('romanism-palette');
 if(['brown','purple','teal','rose','blue','green'].indexOf(pal)>-1)document.documentElement.dataset.palette=pal;
 }catch(e){document.documentElement.dataset.theme='dark';}})();
+/* weak-device lite mode */
+try{var lite=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||"")));
+if(lite)document.documentElement.classList.add("lite");}catch(e){}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -84,6 +87,15 @@ body.ui-hidden .bottom{transform:translate(-50%,140%);opacity:0;pointer-events:n
 .switch.on{background:var(--accent-soft);border-color:var(--accent)}
 .switch.on::after{transform:translateX(-22px);background:var(--accent)}
 html[dir="rtl"] .switch.on::after{transform:translateX(-22px)}
+/* night pages: white page -> black, black words -> white */
+body.page-night .page{background:#111}
+body.page-night .page canvas{filter:invert(.93) hue-rotate(180deg)}
+body.page-night .page .loading{color:#9aa3b2}
+/* lite: weak devices */
+html.lite *{animation:none!important;transition:none!important}
+html.lite header,html.lite .bar,html.lite .bottom,html.lite .sheet-back,html.lite .modal-back{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.lite .card,html.lite .page{box-shadow:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -96,6 +108,8 @@ html[dir="rtl"] .switch.on::after{transform:translateX(-22px)}
 
 <div class="bm-panel" id="bmPanel">
   <h4>تنظیمات خواندن</h4>
+  <div class="set-row"><span>اندازه‌ی فونت</span><input type="range" id="fontRange" min="70" max="170" step="5" value="100" aria-label="اندازه‌ی فونت"></div>
+  <div class="set-row"><span>صفحه‌ی مشکی (متن سفید)</span><button class="switch" id="nightSwitch" type="button" aria-label="صفحه‌ی مشکی با متن سفید"></button></div>
   <div class="set-row"><span>روشنایی صفحه</span><input type="range" id="brightRange" min="45" max="115" value="100" aria-label="روشنایی صفحه"></div>
   <div class="set-row"><span>صفحه روشن بماند</span><button class="switch" id="wakeSwitch" type="button" aria-label="روشن ماندن صفحه"></button></div>
   <h4 style="margin-top:16px">نشانک‌ها</h4>
@@ -126,7 +140,10 @@ var ICON_MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 function applyTheme(t,save){document.documentElement.dataset.theme=t;$("themeBtn").innerHTML=t==="dark"?ICON_SUN:ICON_MOON;
 if(save)try{localStorage.setItem("romanism-theme",t)}catch(e){}}
 applyTheme(document.documentElement.dataset.theme||"dark",false);
-$("themeBtn").onclick=function(){applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark",true)};
+$("themeBtn").onclick=function(){
+  applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark",true);
+  if(localStorage.getItem("romanism-page-night")===null)applyPageNight(document.documentElement.dataset.theme==="dark",false);
+};
 
 var toastTimer=null;
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
@@ -175,6 +192,31 @@ $("pages").addEventListener("click",function(){
   document.body.classList.toggle("ui-hidden");
   $("bmPanel").classList.remove("open");
 });
+/* night pages (black page, white text) */
+function applyPageNight(on,save){
+  document.body.classList.toggle("page-night",on);
+  $("nightSwitch").classList.toggle("on",on);
+  if(save)try{localStorage.setItem("romanism-page-night",on?"1":"0")}catch(e){}
+}
+(function(){
+  var pref=null;try{pref=localStorage.getItem("romanism-page-night")}catch(e){}
+  applyPageNight(pref===null?document.documentElement.dataset.theme==="dark":pref==="1",false);
+})();
+$("nightSwitch").onclick=function(){
+  var on=!document.body.classList.contains("page-night");
+  applyPageNight(on,true);
+  toast(on?"صفحه مشکی شد، متن سفید":"صفحه به حالت عادی برگشت");
+};
+/* font size (= text zoom for PDF pages) */
+(function(){
+  var saved=100;try{saved=Number(localStorage.getItem("romanism-font-size"))||100}catch(e){}
+  var r=$("fontRange");r.value=saved;
+  if(saved!==100){zoom=saved/100;$("pages").style.maxWidth=(860*zoom)+"px"}
+  r.addEventListener("input",function(){
+    try{localStorage.setItem("romanism-font-size",r.value)}catch(e){}
+  });
+  r.addEventListener("change",function(){setZoom(Number(r.value)/100)});
+})();
 /* brightness */
 (function(){
   var saved=100;try{saved=Number(localStorage.getItem("romanism-brightness"))||100}catch(e){}
@@ -226,10 +268,12 @@ function setZoom(z){
     if(!el.querySelector(".loading")){var l=document.createElement("div");l.className="loading";l.textContent="صفحه‌ی "+(i+1).toLocaleString("fa-IR");el.appendChild(l)}
     observer.observe(el);
   });
-  toast("بزرگ‌نمایی "+Math.round(zoom*100).toLocaleString("fa-IR")+"٪");
+  $("fontRange").value=Math.round(zoom*100);
+  try{localStorage.setItem("romanism-font-size",Math.round(zoom*100))}catch(e){}
+  toast("اندازه‌ی فونت "+Math.round(zoom*100).toLocaleString("fa-IR")+"٪");
 }
-$("zoomIn").onclick=function(){setZoom(zoom+.2)};
-$("zoomOut").onclick=function(){setZoom(zoom-.2)};
+$("zoomIn").onclick=function(){setZoom(zoom+.1)};
+$("zoomOut").onclick=function(){setZoom(zoom-.1)};
 
 var scrollTick=false;
 window.addEventListener("scroll",function(){
@@ -238,7 +282,15 @@ window.addEventListener("scroll",function(){
     scrollTick=false;
     var probe=window.scrollY+innerHeight*.4,best=1;
     for(var i=0;i<pageEls.length;i++){if(pageEls[i].offsetTop<=probe)best=i+1;else break}
-    if(best!==current){current=best;updateIndicator();saveProgress()}
+    if(best!==current){current=best;updateIndicator();saveProgress();
+      /* free memory: drop canvases far from current page */
+      for(var j=0;j<pageEls.length;j++){
+        if(Math.abs(j+1-current)>7&&rendered[j+1]){
+          var c=pageEls[j].querySelector("canvas");if(c)c.remove();
+          rendered[j+1]=false;observer.observe(pageEls[j]);
+        }
+      }
+    }
   });
 },{passive:true});
 
@@ -249,7 +301,8 @@ function renderPage(num){
     var el=pageEls[num-1];if(!el){rendering[num]=false;return}
     var cssWidth=el.clientWidth||Math.min(innerWidth-20,840);
     var base=page.getViewport({scale:1});
-    var scale=(cssWidth/base.width)*Math.min(devicePixelRatio||1,2);
+    var dprCap=document.documentElement.classList.contains("lite")?1.25:2;
+    var scale=(cssWidth/base.width)*Math.min(devicePixelRatio||1,dprCap);
     var vp=page.getViewport({scale:scale});
     var canvas=document.createElement("canvas");
     canvas.width=Math.floor(vp.width);canvas.height=Math.floor(vp.height);
@@ -266,7 +319,7 @@ var observer=new IntersectionObserver(function(entries){
   entries.forEach(function(en){
     if(en.isIntersecting)renderPage(Number(en.target.dataset.page));
   });
-},{rootMargin:"1400px 0px"});
+},{rootMargin:document.documentElement.classList.contains("lite")?"700px 0px":"1400px 0px"});
 
 function fail(msg){
   $("pages").innerHTML='<div class="state">'+msg+'<br><a href="/">برگشت به فهرست رمان‌ها</a></div>';
@@ -280,7 +333,7 @@ else{
     if(post){$("bookTitle").textContent=cleanTitle(post.file_name);document.title=cleanTitle(post.file_name)+" | خواندن آنلاین رمانیسم"}
     $("bookSub").textContent="کد "+Number(code).toLocaleString("fa-IR");
   }).catch(function(){});
-  var task=pdfjsLib.getDocument({url:"/pdf/"+code,rangeChunkSize:262144});
+  var task=pdfjsLib.getDocument({url:"/pdf/"+code,rangeChunkSize:131072});
   task.promise.then(function(doc){
     pdf=doc;total=doc.numPages;
     return doc.getPage(1).then(function(first){

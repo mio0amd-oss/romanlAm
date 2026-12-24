@@ -17,6 +17,9 @@ if(['brown','purple','teal','rose','blue','green'].indexOf(pal)>-1)document.docu
 var l=localStorage.getItem('romanism-layout');
 if(['row','full','grid'].indexOf(l)>-1)document.documentElement.dataset.layout=l;
 }catch(e){document.documentElement.dataset.theme='light';}})();
+/* weak-device lite mode */
+try{var lite=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||"")));
+if(lite)document.documentElement.classList.add("lite");}catch(e){}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -248,6 +251,11 @@ footer{border-top:1px solid var(--line);margin-top:44px;padding:22px 4px 0;color
   font-size:.85rem;line-height:2;text-align:center}
 footer a{color:var(--accent);font-weight:700;text-decoration:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+/* lite: weak devices */
+html.lite *{animation:none!important;transition:none!important}
+html.lite header,html.lite .bar,html.lite .bottom,html.lite .sheet-back,html.lite .modal-back{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.lite .card,html.lite .page{box-shadow:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -358,7 +366,7 @@ footer a{color:var(--accent);font-weight:700;text-decoration:none}
 /* آدرس نسخه قبلی سایت — در دیپلوی نهایی: "/old" */
 var OLD_VERSION_URL = "https://romanism.ir/?v=old";
 var POSTS_URL = "https://raw.githubusercontent.com/binerri/chanel-files/main/posts.json";
-var PAGE = 60;
+var PAGE = document.documentElement.classList.contains("lite") ? 24 : 60;
 
 /* ---------------- parsing (pure; also unit-tested in node) ---------------- */
 function cleanTitle(fileName) {
