@@ -79,6 +79,8 @@ import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -100,6 +102,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -159,16 +162,68 @@ private val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold),
 )
 
-private val Ink = Color(0xFFF4EEF5)
-private val InkSoft = Color(0xFFA89FB4)
-private val PlumNight = Color(0xFF0A0810)
-private val PlumSurface = Color(0xFF14101D)
-private val PlumSurfaceHigh = Color(0xFF1E1830)
-private val PlumSurfaceTop = Color(0xFF2A2140)
-private val RoseMain = Color(0xFFFF4D7E)
-private val RoseDeep = Color(0xFFB3124F)
-private val GoldSoft = Color(0xFFE8B44F)
-private val OutlineSoft = Color(0xFF3A3049)
+// رنگ‌های تم «تنظیم نمایش» مثل سایت: روشن/تیره + ۶ پالت.
+// var با mutableState هستند تا با عوض شدن تنظیم، همه‌ی صفحه بازرسم شود.
+internal var Ink by mutableStateOf(Color(0xFFF4EEF5))
+internal var InkSoft by mutableStateOf(Color(0xFFA89FB4))
+internal var PlumNight by mutableStateOf(Color(0xFF0A0810))
+internal var PlumSurface by mutableStateOf(Color(0xFF14101D))
+internal var PlumSurfaceHigh by mutableStateOf(Color(0xFF1E1830))
+internal var PlumSurfaceTop by mutableStateOf(Color(0xFF2A2140))
+internal var RoseMain by mutableStateOf(Color(0xFFFF4D7E))
+internal var RoseDeep by mutableStateOf(Color(0xFFB3124F))
+internal val GoldSoft = Color(0xFFE8B44F)
+internal var OutlineSoft by mutableStateOf(Color(0xFF3A3049))
+internal var IsDarkTheme by mutableStateOf(true)
+
+/** پالت‌های سایت: قهوه‌ای، بنفش، فیروزه‌ای، رز، آبی، سبز. */
+internal data class AppPalette(val name: String, val main: Color, val deep: Color)
+
+internal val AppPalettes = listOf(
+    AppPalette("قهوه‌ای", Color(0xFFB07D4F), Color(0xFF6F4520)),
+    AppPalette("بنفش", Color(0xFF9B6BFF), Color(0xFF5B2EE5)),
+    AppPalette("فیروزه‌ای", Color(0xFF14C8C8), Color(0xFF0A7C86)),
+    AppPalette("رز", Color(0xFFFF4D7E), Color(0xFFB3124F)),
+    AppPalette("آبی", Color(0xFF4D8DFF), Color(0xFF1D4FB8)),
+    AppPalette("سبز", Color(0xFF35C759), Color(0xFF147A34)),
+)
+
+/** چیدمان فهرست رمان‌ها مثل سایت. */
+internal enum class LayoutMode(val key: String, val label: String) {
+    GRID("grid", "شبکه‌ای"),
+    ROW("row", "ردیفی"),
+    FULL("full", "کارت کامل");
+
+    companion object {
+        fun fromKey(key: String): LayoutMode =
+            values().firstOrNull { it.key == key } ?: GRID
+    }
+}
+
+/** اعمال تم روشن/تیره و پالت انتخابی روی رنگ‌های سراسری برنامه. */
+internal fun applyDisplaySettings(dark: Boolean, paletteIndex: Int) {
+    val palette = AppPalettes[paletteIndex.coerceIn(0, AppPalettes.lastIndex)]
+    IsDarkTheme = dark
+    RoseMain = palette.main
+    RoseDeep = palette.deep
+    if (dark) {
+        Ink = Color(0xFFF4EEF5)
+        InkSoft = Color(0xFFA89FB4)
+        PlumNight = Color(0xFF0A0810)
+        PlumSurface = Color(0xFF14101D)
+        PlumSurfaceHigh = Color(0xFF1E1830)
+        PlumSurfaceTop = Color(0xFF2A2140)
+        OutlineSoft = Color(0xFF3A3049)
+    } else {
+        Ink = Color(0xFF241B2E)
+        InkSoft = Color(0xFF6E6280)
+        PlumNight = Color(0xFFF7F2F8)
+        PlumSurface = Color(0xFFFFFFFF)
+        PlumSurfaceHigh = Color(0xFFF0E8F4)
+        PlumSurfaceTop = Color(0xFFE4D8EE)
+        OutlineSoft = Color(0xFFD8CCE4)
+    }
+}
 
 private val RomanismTypography = Typography(
     titleLarge = TextStyle(
@@ -207,8 +262,8 @@ private val RomanismTypography = Typography(
 
 @Composable
 fun RomanismTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
+    val scheme = if (IsDarkTheme) {
+        darkColorScheme(
             primary = RoseMain,
             onPrimary = Color.White,
             primaryContainer = RoseDeep,
@@ -224,7 +279,28 @@ fun RomanismTheme(content: @Composable () -> Unit) {
             outline = OutlineSoft,
             error = Color(0xFFCF6679),
             onError = Color.White,
-        ),
+        )
+    } else {
+        lightColorScheme(
+            primary = RoseMain,
+            onPrimary = Color.White,
+            primaryContainer = RoseDeep,
+            onPrimaryContainer = Color.White,
+            secondary = GoldSoft,
+            onSecondary = Color(0xFF241A02),
+            background = PlumNight,
+            onBackground = Ink,
+            surface = PlumSurface,
+            onSurface = Ink,
+            surfaceVariant = PlumSurfaceHigh,
+            onSurfaceVariant = InkSoft,
+            outline = OutlineSoft,
+            error = Color(0xFFB3261E),
+            onError = Color.White,
+        )
+    }
+    MaterialTheme(
+        colorScheme = scheme,
         typography = RomanismTypography,
     ) {
         // رابط فارسی است، همیشه راست‌به‌چپ می‌مانیم.
@@ -250,10 +326,10 @@ private fun coverPalette(seed: String): List<Color> {
 
 private val PersianDigits = charArrayOf('۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹')
 
-private fun toPersianDigits(value: Int): String =
+internal fun toPersianDigits(value: Int): String =
     value.toString().map { ch -> if (ch.isDigit()) PersianDigits[ch - '0'] else ch }.joinToString("")
 
-private fun toPersianDigits(value: String): String =
+internal fun toPersianDigits(value: String): String =
     value.map { ch -> if (ch.isDigit()) PersianDigits[ch - '0'] else ch }.joinToString("")
 
 private val TagRegex = Regex("#[\\p{L}\\p{N}_]+")
@@ -354,7 +430,7 @@ private fun openDonationPage(context: Context) {
     }
 }
 
-private fun openUrl(context: Context, url: String) {
+internal fun openUrl(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (_: Exception) {
@@ -482,7 +558,7 @@ private fun formatFileSize(sizeBytes: Long?): String {
     return "${toPersianDigits(text)} مگابایت"
 }
 
-private fun safeTitle(fileName: String): String {
+internal fun safeTitle(fileName: String): String {
     return fileName
         .substringBeforeLast('.', fileName)
         .replace("_", " ")
@@ -544,6 +620,19 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
     // بنر کمپین لایک (از بک‌اند) و بستن موقتش برای همین نشست.
     var banner by remember { mutableStateOf<BannerConfig?>(null) }
     var bannerDismissed by remember { mutableStateOf(false) }
+
+    // تنظیم نمایش مثل سایت: تم روشن/تیره، پالت رنگ و چیدمان؛ ذخیره می‌شود.
+    val appContextForDisplay = LocalContext.current
+    var darkTheme by remember { mutableStateOf(LibraryStore.getDarkTheme(appContextForDisplay)) }
+    var paletteIndex by remember { mutableStateOf(LibraryStore.getPalette(appContextForDisplay)) }
+    var layoutMode by remember {
+        mutableStateOf(LayoutMode.fromKey(LibraryStore.getLayoutMode(appContextForDisplay)))
+    }
+    var showDisplaySheet by remember { mutableStateOf(false) }
+    var showSupportSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(darkTheme, paletteIndex) {
+        applyDisplaySettings(darkTheme, paletteIndex)
+    }
 
     // به‌روزرسانی برنامه: تازه‌ترین ریلیز گیت‌هاب، صفحه‌ی آپدیت و دانلودش.
     var latestRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
@@ -993,6 +1082,31 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
         )
     }
 
+    if (showDisplaySheet) {
+        DisplaySettingsSheet(
+            darkTheme = darkTheme,
+            paletteIndex = paletteIndex,
+            layoutMode = layoutMode,
+            onDarkThemeChange = {
+                darkTheme = it
+                LibraryStore.setDarkTheme(context, it)
+            },
+            onPaletteChange = {
+                paletteIndex = it
+                LibraryStore.setPalette(context, it)
+            },
+            onLayoutChange = {
+                layoutMode = it
+                LibraryStore.setLayoutMode(context, it.key)
+            },
+            onDismiss = { showDisplaySheet = false }
+        )
+    }
+
+    if (showSupportSheet) {
+        SupportSheet(onDismiss = { showSupportSheet = false })
+    }
+
     Scaffold(
         containerColor = PlumNight,
     ) { padding ->
@@ -1035,6 +1149,8 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                         )
                     },
                     onDonate = { openDonationPage(context) },
+                    onDisplay = { showDisplaySheet = true },
+                    onSupport = { showSupportSheet = true },
                     updateAvailable = updateAvailable,
                     onUpdateClick = {
                         scope.launch {
@@ -1287,7 +1403,76 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                     }
                 }
 
-                Spacer(Modifier.height(8.dp))
+                // ادامه‌ی مطالعه: ردیف افقی رمان‌های نیمه‌خوانده، مثل آنلاین.
+                val continuePosts = remember(allPosts, readingProgress) {
+                    allPosts
+                        .filter { (readingProgress[it.fileUrl]?.page ?: 0) > 0 }
+                        .sortedByDescending { readingProgress[it.fileUrl]?.updatedAt ?: 0L }
+                }
+                if (continuePosts.isNotEmpty() && query.isBlank() &&
+                    activeTag == null && libraryFilter == LibraryFilter.ALL
+                ) {
+                    Text(
+                        text = "ادامه‌ی مطالعه",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Ink,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(continuePosts.size) { index ->
+                            val post = continuePosts[index]
+                            val progress = readingProgress[post.fileUrl]
+                            Card(
+                                modifier = Modifier
+                                    .width(170.dp)
+                                    .clickable { scope.launch { openPost(post) } },
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = PlumSurface),
+                                border = BorderStroke(1.dp, OutlineSoft.copy(alpha = 0.55f))
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = safeTitle(post.fileName),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Ink,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.heightIn(min = 54.dp)
+                                    )
+                                    if (progress != null) {
+                                        Text(
+                                            text = if (progress.totalPages > 0) {
+                                                "صفحه‌ی ${toPersianDigits(progress.page + 1)} از ${toPersianDigits(progress.totalPages)}"
+                                            } else {
+                                                "صفحه‌ی ${toPersianDigits(progress.page + 1)}"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = RoseMain
+                                        )
+                                        if (progress.totalPages > 0) {
+                                            Spacer(Modifier.height(6.dp))
+                                            LinearProgressIndicator(
+                                                progress = (progress.page + 1).toFloat() /
+                                                    progress.totalPages.coerceAtLeast(1),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(4.dp)
+                                                    .clip(RoundedCornerShape(2.dp)),
+                                                color = RoseMain,
+                                                trackColor = PlumSurfaceHigh
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
 
                 when {
                     loading && allPosts.isEmpty() -> SkeletonGrid()
@@ -1327,7 +1512,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                         modifier = Modifier.fillMaxSize()
                     ) {
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
+                            columns = GridCells.Fixed(if (layoutMode == LayoutMode.GRID) 2 else 1),
                             modifier = Modifier.fillMaxSize(),
                             state = gridState,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1364,6 +1549,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                                     }
                                 }
                                 BookCard(
+                                    layoutMode = layoutMode,
                                     post = post,
                                     isDownloading = downloadingUrl == post.fileUrl,
                                     downloadProgress = downloadProgress[post.fileUrl],
@@ -1399,7 +1585,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                             cursor = end
                             if (banner != null && !bannerDismissed && cursor < visibleNovels.size) {
                                 val alternate = bannerCount % 2 == 1
-                                item(span = { GridItemSpan(2) }) {
+                                item(span = { GridItemSpan(if (layoutMode == LayoutMode.GRID) 2 else 1) }) {
                                     CampaignBanner(
                                         banner = banner!!,
                                         useAlternateText = alternate,
@@ -1443,6 +1629,8 @@ private fun ReaderHeader(
     onRefresh: () -> Unit,
     onOpenLocal: () -> Unit,
     onDonate: () -> Unit,
+    onDisplay: () -> Unit,
+    onSupport: () -> Unit,
     updateAvailable: Boolean,
     onUpdateClick: () -> Unit,
 ) {
@@ -1537,6 +1725,22 @@ private fun ReaderHeader(
             Icon(
                 imageVector = Icons.Outlined.FolderOpen,
                 contentDescription = "باز کردن فایل",
+                tint = InkSoft
+            )
+        }
+
+        IconButton(onClick = onSupport) {
+            Icon(
+                imageVector = Icons.Outlined.SupportAgent,
+                contentDescription = "پشتیبانی",
+                tint = InkSoft
+            )
+        }
+
+        IconButton(onClick = onDisplay) {
+            Icon(
+                imageVector = Icons.Outlined.Tune,
+                contentDescription = "تنظیم نمایش",
                 tint = InkSoft
             )
         }
@@ -1752,6 +1956,7 @@ private fun CampaignBanner(
 
 @Composable
 private fun BookCard(
+    layoutMode: LayoutMode = LayoutMode.GRID,
     post: Post,
     isDownloading: Boolean,
     downloadProgress: Float?,
@@ -1819,14 +2024,18 @@ private fun BookCard(
                     }
                 }
 
-                Text(
-                    text = snippetText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = InkSoft,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.heightIn(min = 40.dp)
-                )
+                if (layoutMode != LayoutMode.ROW) {
+                    Text(
+                        text = snippetText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkSoft,
+                        maxLines = if (layoutMode == LayoutMode.FULL) 6 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.heightIn(
+                            min = if (layoutMode == LayoutMode.FULL) 0.dp else 40.dp
+                        )
+                    )
+                }
 
                 // «دانلود شده» و «ادامه از صفحه‌ی…»؛ هرکدام که باشد نشان داده می‌شود.
                 // تیک خوانده‌شدن هم اینجاست: روی رمان نیمه‌خوانده که بزنی،
@@ -2445,7 +2654,7 @@ private fun MessageState(
 private fun SkeletonGrid() {
     val brush = shimmerBrush()
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Fixed(if (layoutMode == LayoutMode.GRID) 2 else 1),
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

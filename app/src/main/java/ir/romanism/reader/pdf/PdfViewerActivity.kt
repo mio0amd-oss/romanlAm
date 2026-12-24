@@ -2,6 +2,9 @@ package ir.romanism.reader.pdf
 
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
@@ -308,6 +311,37 @@ class PdfViewerActivity : AppCompatActivity() {
     private fun applyReaderSettings() {
         applyBrightness(LibraryStore.getReaderBrightness(this))
         applyKeepScreenOn(LibraryStore.getKeepScreenOn(this))
+        applyZoom(LibraryStore.getReaderZoomPercent(this))
+        applyNightInvert(LibraryStore.getReaderNightInvert(this))
+    }
+
+    /** بزرگ‌نمایی کل صفحه‌ی PDF، مثل اسلایدر سایت (۷۰ تا ۱۷۰ درصد). */
+    private fun applyZoom(percent: Int) {
+        val scale = percent.coerceIn(70, 170) / 100f
+        pdfContainer.post {
+            pdfContainer.pivotX = pdfContainer.width / 2f
+            pdfContainer.pivotY = 0f
+            pdfContainer.scaleX = scale
+            pdfContainer.scaleY = scale
+        }
+    }
+
+    /** صفحه‌ی مشکی (متن سفید): وارونه کردن رنگ‌های خود سند. */
+    private fun applyNightInvert(on: Boolean) {
+        if (on) {
+            val matrix = ColorMatrix(
+                floatArrayOf(
+                    -1f, 0f, 0f, 0f, 255f,
+                    0f, -1f, 0f, 0f, 255f,
+                    0f, 0f, -1f, 0f, 255f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+            val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(matrix) }
+            pdfContainer.setLayerType(View.LAYER_TYPE_HARDWARE, paint)
+        } else {
+            pdfContainer.setLayerType(View.LAYER_TYPE_NONE, null)
+        }
     }
 
     private fun applyBrightness(value: Float) {
@@ -388,6 +422,32 @@ class PdfViewerActivity : AppCompatActivity() {
         swKeepScreenOn.setOnCheckedChangeListener { _, checked ->
             applyKeepScreenOn(checked)
             LibraryStore.setKeepScreenOn(this, checked)
+        }
+
+        // بزرگ‌نمایی صفحه
+        val tvZoom = view.findViewById<TextView>(R.id.tvZoom)
+        val sbZoom = view.findViewById<SeekBar>(R.id.sbZoom)
+        sbZoom.progress = LibraryStore.getReaderZoomPercent(this) - 70
+        tvZoom.text = "${toPersianDigits(sbZoom.progress + 70)}٪"
+        sbZoom.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                val percent = progress + 70
+                tvZoom.text = "${toPersianDigits(percent)}٪"
+                if (!fromUser) return
+                applyZoom(percent)
+                LibraryStore.setReaderZoomPercent(this@PdfViewerActivity, percent)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+
+        // صفحه‌ی مشکی (متن سفید)
+        val swNightInvert = view.findViewById<Switch>(R.id.swNightInvert)
+        swNightInvert.isChecked = LibraryStore.getReaderNightInvert(this)
+        swNightInvert.setOnCheckedChangeListener { _, checked ->
+            applyNightInvert(checked)
+            LibraryStore.setReaderNightInvert(this, checked)
         }
 
         // نشانک‌ها

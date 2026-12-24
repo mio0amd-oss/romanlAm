@@ -129,6 +129,54 @@ object LibraryStore {
         prefs(context).edit().putBoolean(KEY_KEEP_SCREEN_ON, on).apply()
     }
 
+    // ---------- تنظیم نمایش (مثل سایت: تم، پالت رنگ، چیدمان) ----------
+
+    private const val KEY_DARK_THEME = "display_dark_theme"
+    private const val KEY_PALETTE = "display_palette"
+    private const val KEY_LAYOUT = "display_layout"
+    private const val KEY_READER_ZOOM = "reader_zoom_percent"
+    private const val KEY_READER_NIGHT_INVERT = "reader_night_invert"
+
+    /** پیش‌فرض کاربر تازه مثل سایت: تیره + رز + شبکه‌ای. */
+    fun getDarkTheme(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_DARK_THEME, true)
+
+    fun setDarkTheme(context: Context, dark: Boolean) {
+        prefs(context).edit().putBoolean(KEY_DARK_THEME, dark).apply()
+    }
+
+    /** شاخص پالت در فهرست پالت‌ها؛ ۳ یعنی رز. */
+    fun getPalette(context: Context): Int =
+        prefs(context).getInt(KEY_PALETTE, 3)
+
+    fun setPalette(context: Context, index: Int) {
+        prefs(context).edit().putInt(KEY_PALETTE, index).apply()
+    }
+
+    /** چیدمان: grid شبکه‌ای، row ردیفی، full کارت کامل. */
+    fun getLayoutMode(context: Context): String =
+        prefs(context).getString(KEY_LAYOUT, "grid") ?: "grid"
+
+    fun setLayoutMode(context: Context, mode: String) {
+        prefs(context).edit().putString(KEY_LAYOUT, mode).apply()
+    }
+
+    /** بزرگ‌نمایی صفحه‌ی مطالعه، ۷۰ تا ۱۷۰ درصد. */
+    fun getReaderZoomPercent(context: Context): Int =
+        prefs(context).getInt(KEY_READER_ZOOM, 100).coerceIn(70, 170)
+
+    fun setReaderZoomPercent(context: Context, percent: Int) {
+        prefs(context).edit().putInt(KEY_READER_ZOOM, percent.coerceIn(70, 170)).apply()
+    }
+
+    /** صفحه‌ی مشکی (متن سفید) در ریدر؛ پیش‌فرض روشن مثل سایت. */
+    fun getReaderNightInvert(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_READER_NIGHT_INVERT, true)
+
+    fun setReaderNightInvert(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_READER_NIGHT_INVERT, on).apply()
+    }
+
     // ---------- پیشرفت مطالعه ----------
 
     private fun progressKey(fileUrl: String) = KEY_PROGRESS_PREFIX + fileUrl

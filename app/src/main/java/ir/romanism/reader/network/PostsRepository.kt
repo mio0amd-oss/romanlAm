@@ -41,6 +41,15 @@ data class ReleaseInfo(
 )
 
 /** ریلیزهای عمومی گیت‌هاب؛ نسخه‌ی تازه از اینجا خوانده می‌شود. */
+/** بک‌اند پشتیبانی رمانیسم (همان ربات سروش/بله): لینک‌ها، سوالات متداول، درخواست رمان و سوال آنلاین. */
+private const val SUPPORT_BASE_URL = "https://bot.romanism.ir"
+
+data class SupportLink(val label: String, val value: String)
+data class FaqItem(val question: String, val answer: String)
+data class MyRequest(val title: String, val author: String, val status: String)
+data class MyTicket(val id: Int, val question: String, val status: String, val answer: String)
+data class RequestResult(val ok: Boolean, val exists: Boolean, val message: String)
+
 private const val GITHUB_LATEST_RELEASE_URL =
     "https://api.github.com/repos/mio0amd-oss/romanlAm/releases/latest"
 
@@ -224,14 +233,20 @@ object PostsRepository {
      * هر دستگاه را در هر روز فقط یک بار می‌شمرد. خطا هیچ‌وقت به کاربر
      * نشان داده نمی‌شود و برنامه را اذیت نمی‌کند.
      */
+    /** شناسه‌ی ناشناس دستگاه؛ همان شناسه‌ی پینگ آمار، برای پشتیبانی هم استفاده می‌شود. */
+    fun deviceId(context: Context): String {
+        val prefs = context.getSharedPreferences(STATS_PREFS, Context.MODE_PRIVATE)
+        var id = prefs.getString(DEVICE_ID_KEY, null)
+        if (id.isNullOrBlank()) {
+            id = UUID.randomUUID().toString()
+            prefs.edit().putString(DEVICE_ID_KEY, id).apply()
+        }
+        return id
+    }
+
     suspend fun sendAppPing(context: Context) = withContext(Dispatchers.IO) {
         try {
-            val prefs = context.getSharedPreferences(STATS_PREFS, Context.MODE_PRIVATE)
-            var deviceId = prefs.getString(DEVICE_ID_KEY, null)
-            if (deviceId.isNullOrBlank()) {
-                deviceId = UUID.randomUUID().toString()
-                prefs.edit().putString(DEVICE_ID_KEY, deviceId).apply()
-            }
+            val deviceId = deviceId(context)
             val body = "{\"device_id\":\"$deviceId\"}"
                 .toRequestBody("application/json; charset=utf-8".toMediaType())
             val request = Request.Builder()
@@ -422,5 +437,134 @@ object PostsRepository {
                 }
             }
             throw lastError ?: Exception("دانلود آپدیت ناموفق بود")
+        }
+
+    // ---------- پشتیبانی (bot.romanism.ir/app/*) ----------
+
+    private fun getJson(url: String): JSONObject {
+        val request = Request.Builder().url(url).build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw Exception("خطای سرور: ${response.code}")
+            return JSONObject(response.body?.string() ?: "{}")
+        }
+    }
+
+    private fun postJson(url: String, payload: JSONObject): JSONObject {
+        val body = payload.toString()
+            .toRequestBody("application/json; charset=utf-8".toMediaType())
+        val request = Request.Builder().url(url).post(body).build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw Exception("خطای سرور: ${response.code}")
+            return JSONObject(response.body?.string() ?: "{}")
+        }
+    }
+
+    /** تمام لینک‌های رمانیسم، با برچسب فارسی و به همان ترتیب ربات. */
+    suspend fun fetchSupportLinks(): List<SupportLink> = withContext(Dispatchers.IO) {
+        val links = getJson("$SUPPORT_BASE_URL/app/links").optJSONObject("links")
+            ?: return@withContext emptyList()
+        val labels = listOf(
+            "tab" to "تب",
+            "support" to "پشتیبانی",
+            "channel1" to "چنل اول",
+            "channel2" to "چنل دوم🃏",
+            "group" to "گروه",
+            "anonymous_soroush" to "ناشناس سروش",
+            "anonymous_bale" to "ناشناس بله",
+            "education" to "اموزش",
+            "website1" to "وبسایت ۱",
+            "website2" to "وبسایت ۲",
+            "telegram" to "چنل تلگرام",
+            "bale_channel" to "چنل بله",
+            "app" to "اپلیکیشن",
+        )
+        labels.mapNotNull { (key, label) ->
+            val value = links.optString(key, "").trim()
+            if (value.isBlank()) null else SupportLink(label, value)
+        }
+    }
+
+    suspend fun fetchFaqs(): List<FaqItem> = withContext(Dispatchers.IO) {
+        val arr = getJson("$SUPPORT_BASE_URL/app/faqs").optJSONArray("faqs")
+            ?: return@withContext emptyList()
+        (0 until arr.length()).mapNotNull { i ->
+            val obj = arr.optJSONObject(i) ?: return@mapNotNull null
+            val q = obj.optString("q", "")
+            val a = obj.optString("a", "")
+            if (q.isBlank()) null else FaqItem(q, a)
+        }
+    }
+
+    /** درخواست رمان؛ اگر رمان تو سایت باشد exists=true برمی‌گردد. */
+    suspend fun sendNovelRequest(context: Context, title: String, author: String): RequestResult =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject()
+                .put("device", deviceId(context))
+                .put("title", title)
+                .put("author", author)
+            val json = postJson("$SUPPORT_BASE_URL/app/request", payload)
+            val exists = json.optBoolean("exists", false)
+            val names = mutableListOf<String>()
+            json.optJSONArray("novels")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val n = arr.optJSONObject(i) ?: continue
+                    val name = n.optString("title", n.optString("file_name", ""))
+                    if (name.isNotBlank()) names.add(name)
+                }
+            }
+            RequestResult(
+                ok = json.optBoolean("ok", false),
+                exists = exists,
+                message = when {
+                    exists && names.isNotEmpty() ->
+                        "این رمان تو سایت هست ✅\n" + names.joinToString("\n") { "• $it" }
+                    exists -> "این رمان تو سایت هست ✅ تو جستجو پیداش کن."
+                    json.optBoolean("ok", false) ->
+                        "درخواستت ثبت شد ✅ وقتی رمان اضافه بشه تو «وضعیت من» می‌بینی."
+                    else -> json.optString("error", "ثبت درخواست نشد؛ دوباره امتحان کن.")
+                }
+            )
+        }
+
+    /** سوال آنلاین برای ادمین‌ها؛ جوابش در «وضعیت من» می‌آید. */
+    suspend fun sendQuestion(context: Context, question: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject()
+                .put("device", deviceId(context))
+                .put("question", question)
+            postJson("$SUPPORT_BASE_URL/app/ask", payload).optBoolean("ok", false)
+        }
+
+    suspend fun fetchMyStatus(context: Context): Pair<List<MyRequest>, List<MyTicket>> =
+        withContext(Dispatchers.IO) {
+            val json = getJson("$SUPPORT_BASE_URL/app/my?device=" + deviceId(context))
+            val requests = mutableListOf<MyRequest>()
+            json.optJSONArray("requests")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    requests.add(
+                        MyRequest(
+                            o.optString("title", ""),
+                            o.optString("author", ""),
+                            o.optString("status", "")
+                        )
+                    )
+                }
+            }
+            val tickets = mutableListOf<MyTicket>()
+            json.optJSONArray("tickets")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    tickets.add(
+                        MyTicket(
+                            o.optInt("id", 0),
+                            o.optString("question", ""),
+                            o.optString("status", ""),
+                            o.optString("answer", "")
+                        )
+                    )
+                }
+            }
+            requests to tickets
         }
 }
