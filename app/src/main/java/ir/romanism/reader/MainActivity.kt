@@ -2230,7 +2230,7 @@ private fun GradientPill(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(48.dp)
             .clip(RoundedCornerShape(15.dp))
             .background(bgColor)
             .clickable(enabled = enabled, onClick = onClick),
@@ -2298,6 +2298,11 @@ private fun UpdateSheet(
     onRecheck: () -> Unit,
     onUpdate: () -> Unit,
 ) {
+    val context = LocalContext.current
+    var myketLink by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        myketLink = PostsRepository.fetchMyketLink()
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = PlumSurface,
@@ -2405,7 +2410,7 @@ private fun UpdateSheet(
                         text = if (downloadProgress != null && downloadProgress > 0f && downloadProgress < 1f) {
                             "ادامه‌ی دانلود"
                         } else {
-                            "اپدیت"
+                            "آپدیت مستقیم"
                         },
                         enabled = true,
                         onClick = onUpdate,
@@ -2425,6 +2430,18 @@ private fun UpdateSheet(
                         color = InkSoft
                     )
                 }
+            }
+
+            // مسیر دوم آپدیت: مایکت. لینکش از پنل لینک‌های ربات می‌آید؛
+            // تا وقتی تنظیم نشده دکمه غیرفعال و «به‌زودی» است.
+            if (!downloading) {
+                Spacer(Modifier.height(12.dp))
+                GradientPill(
+                    text = if (myketLink.isBlank()) "آپدیت با مایکت (به‌زودی)" else "آپدیت با مایکت",
+                    enabled = myketLink.isNotBlank(),
+                    onClick = { openUrl(context, myketLink) },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             // اگر نوتیفیکیشن خاموش است، خبر آپدیت‌های بعدی به او نمی‌رسد.

@@ -484,6 +484,16 @@ object PostsRepository {
         }
     }
 
+    /** لینک مایکت از لینک‌های ربات؛ خالی یعنی هنوز تنظیم نشده. */
+    suspend fun fetchMyketLink(): String = withContext(Dispatchers.IO) {
+        try {
+            val links = getJson("$SUPPORT_BASE_URL/app/links").optJSONObject("links")
+            links?.optString("myket", "")?.trim() ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
     suspend fun fetchFaqs(): List<FaqItem> = withContext(Dispatchers.IO) {
         val arr = getJson("$SUPPORT_BASE_URL/app/faqs").optJSONArray("faqs")
             ?: return@withContext emptyList()
