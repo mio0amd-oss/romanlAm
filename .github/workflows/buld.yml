@@ -63,3 +63,15 @@ jobs:
         with:
           name: RomanismReader-release-apk
           path: app/build/outputs/apk/release/*.apk
+
+
+      - name: Publish release v31
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          cp "$APK" RomanismReader-1.5.0-release.apk
+          gh release create v31 RomanismReader-1.5.0-release.apk --title "RomanismReader 1.5.0" --notes "نسخه‌ی جدید رمانیسم: تنظیم نمایش (تم روشن/تیره، ۶ پالت رنگی، چیدمان شبکه‌ای/ردیفی/کارت کامل)، بخش پشتیبانی داخل اپ (تمام لینک‌ها، سوالات متداول، درخواست رمان، سوال آنلاین، وضعیت من)، ادامه‌ی مطالعه و بهبود ریدر." || gh release upload v31 RomanismReader-1.5.0-release.apk --clobber
+
+permissions:
+  contents: write
