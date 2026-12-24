@@ -10,13 +10,13 @@
 <script>
 /* Apply saved/system theme before first paint (no flash). */
 (function(){try{var t=localStorage.getItem('romanism-theme');
-if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+if(t!=='dark'&&t!=='light')t='dark'; /* default: dark */
 document.documentElement.dataset.theme=t;
 var pal=localStorage.getItem('romanism-palette');
-if(['brown','purple','teal','rose','blue','green'].indexOf(pal)>-1)document.documentElement.dataset.palette=pal;
+document.documentElement.dataset.palette=(['brown','purple','teal','rose','blue','green'].indexOf(pal)>-1)?pal:'rose'; /* default: rose */
 var l=localStorage.getItem('romanism-layout');
-if(['row','full','grid'].indexOf(l)>-1)document.documentElement.dataset.layout=l;
-}catch(e){document.documentElement.dataset.theme='light';}})();
+document.documentElement.dataset.layout=(['row','full','grid'].indexOf(l)>-1)?l:'grid'; /* default: grid */
+}catch(e){document.documentElement.dataset.theme='dark';document.documentElement.dataset.palette='rose';document.documentElement.dataset.layout='grid';}})();
 /* weak-device lite mode */
 try{var lite=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||"")));
 if(lite)document.documentElement.classList.add("lite");}catch(e){}
@@ -620,7 +620,7 @@ if (typeof document !== "undefined") (function () {
   /* load */
   function load() {
     listEl.innerHTML = Array(6).fill('<div class="skel"></div>').join("");
-    fetch(POSTS_URL).then(function (r) {
+    fetch(POSTS_URL, { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }).then(function (posts) {
