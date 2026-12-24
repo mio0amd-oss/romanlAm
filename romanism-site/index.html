@@ -58,10 +58,17 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);-webkit-backd
   background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);font-size:1.15rem;
   transition:transform .25s var(--ease),background-color .3s,box-shadow .3s}
 .icon-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
-.settings-btn{flex:none;height:44px;padding:0 16px;border-radius:16px;font-weight:700;font-size:.9rem;
-  background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);
-  transition:transform .25s var(--ease),background-color .3s,box-shadow .3s}
-.settings-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.settings-btn{position:fixed;z-index:40;bottom:calc(18px + env(safe-area-inset-bottom));inset-inline-start:16px;
+  height:54px;padding:0 20px;border-radius:999px;font-weight:800;font-size:.95rem;
+  display:flex;align-items:center;gap:9px;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);
+  box-shadow:0 14px 34px rgba(0,0,0,.35);
+  transition:transform .25s var(--ease),box-shadow .3s,filter .3s}
+.settings-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.settings-btn svg{width:22px;height:22px;flex:none}
+.icon-btn svg{width:22px;height:22px}
+.search svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.dl svg{width:17px;height:17px;vertical-align:-3px;margin-inline-end:5px}
 
 /* ---------- hero / controls ---------- */
 .hero{padding:26px 2px 6px}
@@ -79,10 +86,10 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);-webkit-backd
 .search input::placeholder{color:var(--muted)}
 .sort{height:54px;border-radius:18px;border:1px solid var(--line);background:var(--surface);
   padding:0 14px;font-weight:600;box-shadow:var(--shadow-sm);cursor:pointer}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:8px 16px;border-radius:999px;background:var(--chip);color:var(--muted);
-  font-size:.88rem;font-weight:600;border:1px solid transparent;
+.chip{flex:none;padding:5px 12px;border-radius:999px;background:var(--chip);color:var(--muted);
+  font-size:.8rem;font-weight:600;border:1px solid transparent;
   transition:transform .25s var(--ease),background-color .3s,color .3s,box-shadow .3s}
 .chip:hover{transform:translateY(-1px)}
 .chip.on{background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-sm)}
@@ -101,11 +108,7 @@ html[data-layout="row"] .list,html[data-layout="full"] .list{grid-template-colum
   animation:rise .5s var(--ease) both;transition:transform .3s var(--ease),box-shadow .3s,background-color .45s,border-color .45s}
 .card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.cover{height:104px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:12px 14px;color:#fff;
-  background:linear-gradient(135deg,hsl(var(--hue) 42% 42%),hsl(calc(var(--hue) + 40) 48% 30%))}
-html[data-theme="dark"] .cover{background:linear-gradient(135deg,hsl(var(--hue) 36% 30%),hsl(calc(var(--hue) + 40) 40% 20%))}
-.cover .initial{font-size:2rem;font-weight:900;line-height:1;opacity:.92}
-.code{font-size:.72rem;font-weight:700;background:rgba(255,255,255,.22);padding:3px 9px;border-radius:999px;backdrop-filter:blur(4px)}
+.code{align-self:flex-start;font-size:.72rem;font-weight:700;background:var(--accent-soft);color:var(--accent);padding:3px 10px;border-radius:999px}
 .card-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .card h3{margin:0;font-size:1.02rem;font-weight:800;line-height:1.6}
 .author{color:var(--muted);font-size:.85rem}
@@ -128,13 +131,9 @@ html[data-theme="dark"] .cover{background:linear-gradient(135deg,hsl(var(--hue) 
 .more-btn:hover{color:var(--text)}
 
 /* row layout: compact horizontal */
-html[data-layout="row"] .card{flex-direction:row}
-html[data-layout="row"] .cover{width:86px;height:auto;flex-direction:column;align-items:flex-start}
 html[data-layout="row"] .summary{-webkit-line-clamp:2}
 html[data-layout="row"] .dl{flex:none;padding:11px 22px}
-@media(max-width:480px){html[data-layout="row"] .cover{width:64px}html[data-layout="row"] .cover .initial{font-size:1.4rem}}
 /* full layout: roomier */
-html[data-layout="full"] .cover{height:140px}
 html[data-layout="full"] .card h3{font-size:1.2rem}
 html[data-layout="full"] .summary{-webkit-line-clamp:5}
 
@@ -149,7 +148,7 @@ html[data-layout="full"] .summary{-webkit-line-clamp:5}
 .state .big{font-size:2.6rem;display:block;margin-bottom:8px}
 .state button{margin-top:14px;padding:12px 30px;border-radius:16px;font-weight:800;
   background:var(--accent);color:var(--on-accent);transition:transform .25s var(--ease)}
-.skel{border-radius:var(--radius);height:250px;border:1px solid var(--line);
+.skel{border-radius:var(--radius);height:190px;border:1px solid var(--line);
   background:linear-gradient(100deg,var(--surface2) 40%,var(--surface) 50%,var(--surface2) 60%);
   background-size:200% 100%;animation:shimmer 1.3s infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
@@ -236,18 +235,17 @@ footer a{color:var(--accent);font-weight:700;text-decoration:none}
       <h1>کتابخانه رمانی</h1>
       <p id="brandSub">romanismm · در حال بارگذاری رمان‌ها…</p>
     </div>
-    <button class="settings-btn" id="openSettings" type="button">⚙️ تنظیم نمایش</button>
-    <button class="icon-btn" id="themeBtn" type="button" aria-label="تغییر تم روشن و مشکی">🌙</button>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="تغییر تم روشن و مشکی"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
-    <h2>رمان بعدی‌ت رو پیدا کن 📖</h2>
+    <h2>رمان بعدی‌ت رو پیدا کن</h2>
     <p>همه رمان‌های کانال رمانیسم، یکجا؛ با جستجو بر اساس اسم و نویسنده، فیلتر ژانر و دانلود مستقیم PDF.</p>
     <div class="search-wrap">
       <div class="search-row">
-        <label class="search">🔍<input id="search" type="search" placeholder="جستجوی رمان یا نویسنده…" autocomplete="off"></label>
+        <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="search" type="search" placeholder="جستجوی رمان یا نویسنده…" autocomplete="off"></label>
         <select class="sort" id="sort" aria-label="مرتب‌سازی">
           <option value="new">جدیدترین</option>
           <option value="old">قدیمی‌ترین</option>
@@ -270,6 +268,8 @@ footer a{color:var(--accent);font-weight:700;text-decoration:none}
   </footer>
 </main>
 
+<button class="settings-btn" id="openSettings" type="button" aria-label="باز کردن تنظیم نمایش"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.72.9 1.28 1 1.51.27.23.92.55 1.87.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.72.9 1.28 1.51 1H21a2 2 0 1 1 0 4h-.09c-.72.24-1.28.9-1.51 1z"/></svg>تنظیم نمایش</button>
+
 <!-- تنظیم نمایش -->
 <div class="sheet-back" id="sheetBack"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="تنظیم نمایش">
@@ -278,8 +278,8 @@ footer a{color:var(--accent);font-weight:700;text-decoration:none}
 
   <h4>تم سایت</h4>
   <div class="seg" id="themeSeg">
-    <button type="button" data-theme-choice="light">☀️ روشن</button>
-    <button type="button" data-theme-choice="dark">🌙 مشکی</button>
+    <button type="button" data-theme-choice="light">روشن</button>
+    <button type="button" data-theme-choice="dark">مشکی</button>
   </div>
 
   <h4>چیدمان رمان‌ها</h4>
@@ -298,7 +298,7 @@ footer a{color:var(--accent);font-weight:700;text-decoration:none}
 
   <h4>نسخه سایت</h4>
   <div class="seg" id="versionSeg">
-    <button type="button" data-version-choice="new">✨ جدید</button>
+    <button type="button" data-version-choice="new">جدید</button>
     <button type="button" data-version-choice="old">قبلی</button>
   </div>
 
@@ -308,12 +308,12 @@ footer a{color:var(--accent);font-weight:700;text-decoration:none}
 <!-- انتخاب نسخه -->
 <div class="modal-back" id="modalBack"></div>
 <div class="modal" id="versionModal" role="dialog" aria-modal="true" aria-label="سایت آپدیت شده">
-  <h2>سایت آپدیت شده ✨</h2>
+  <h2>سایت آپدیت شده</h2>
   <p>ظاهر سایت رمانیسم تازه شده؛ کدوم نسخه رو می‌خوای ببینی؟ انتخابت ذخیره می‌شه و هر وقت خواستی از «تنظیم نمایش» می‌تونی عوضش کنی.</p>
   <ul>
-    <li>🌙 تم مشکی و روشن</li>
-    <li>⚙️ تنظیم نمایش: ردیفی، کارت کامل یا شبکه‌ای</li>
-    <li>🔍 جستجو و فیلتر ژانر سریع‌تر</li>
+    <li>تم مشکی و روشن</li>
+    <li>تنظیم نمایش: ردیفی، کارت کامل یا شبکه‌ای</li>
+    <li>جستجو و فیلتر ژانر سریع‌تر</li>
   </ul>
   <div class="m-actions">
     <button class="m-new" id="chooseNew" type="button">نسخه جدید</button>
@@ -389,9 +389,11 @@ if (typeof document !== "undefined") (function () {
   if (!document.documentElement.dataset.layout) document.documentElement.dataset.layout = "grid";
 
   /* theme */
+  var ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
   function applyTheme(t, save) {
     document.documentElement.dataset.theme = t;
-    $("themeBtn").textContent = t === "dark" ? "☀️" : "🌙";
+    $("themeBtn").innerHTML = t === "dark" ? ICON_SUN : ICON_MOON;
     $("themeColor").content = t === "dark" ? "#0d0f13" : "#f6f3ee";
     document.querySelectorAll("[data-theme-choice]").forEach(function (b) {
       b.classList.toggle("on", b.dataset.themeChoice === t);
@@ -484,25 +486,23 @@ if (typeof document !== "undefined") (function () {
     });
   }
   function card(n, i) {
-    var hue = (Number(n.code) * 47) % 360;
     var tags = n.genres.slice(0, 4).map(function (g) {
       return '<button type="button" class="tag" data-genre="' + esc(g) + '">' + esc(g) + "</button>";
     }).join("");
-    return '<article class="card" style="--hue:' + hue + ";animation-delay:" + Math.min(i, 12) * 35 + 'ms">' +
-      '<div class="cover"><span class="initial">' + esc(n.title.charAt(0)) + '</span>' +
-      '<span class="code">کد ' + esc(n.code) + "</span></div>" +
-      '<div class="card-body"><h3>' + esc(n.title) + "</h3>" +
-      (n.author ? '<div class="author">✍️ ' + esc(n.author) + "</div>" : "") +
+    return '<article class="card" style="animation-delay:' + Math.min(i, 12) * 35 + 'ms">' +
+      '<div class="card-body"><span class="code">کد ' + esc(n.code) + "</span>" +
+      "<h3>" + esc(n.title) + "</h3>" +
+      (n.author ? '<div class="author">' + esc(n.author) + "</div>" : "") +
       (tags ? '<div class="tags">' + tags + "</div>" : "") +
       (n.summary ? '<p class="summary">' + esc(n.summary) + "</p>" : "") +
       '<div class="card-actions">' +
-      '<a class="dl" href="' + esc(n.url) + '" target="_blank" rel="noopener">⬇️ دانلود PDF</a>' +
+      '<a class="dl" href="' + esc(n.url) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16"/></svg>دانلود PDF</a>' +
       (n.summary.length > 180 ? '<button type="button" class="more-btn">بیشتر</button>' : "") +
       "</div></div></article>";
   }
   function render() {
     if (!filtered.length) {
-      listEl.innerHTML = '<div class="state" style="grid-column:1/-1"><span class="big">🐱</span>' +
+      listEl.innerHTML = '<div class="state" style="grid-column:1/-1">' +
         "رمانی با این مشخصات پیدا نشد.<br>یه اسم یا ژانر دیگه رو امتحان کن.</div>";
     } else {
       listEl.innerHTML = filtered.slice(0, shown).map(card).join("");
