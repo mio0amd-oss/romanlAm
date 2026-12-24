@@ -12,6 +12,8 @@
 (function(){try{var t=localStorage.getItem('romanism-theme');
 if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
 document.documentElement.dataset.theme=t;
+var pal=localStorage.getItem('romanism-palette');
+if(['brown','purple','teal','rose','blue','green'].indexOf(pal)>-1)document.documentElement.dataset.palette=pal;
 var l=localStorage.getItem('romanism-layout');
 if(['row','full','grid'].indexOf(l)>-1)document.documentElement.dataset.layout=l;
 }catch(e){document.documentElement.dataset.theme='light';}})();
@@ -33,6 +35,24 @@ html[data-theme="dark"]{
   --accent:#d9a45b; --accent2:#e8bc7d; --accent-soft:#2c2417; --on-accent:#211806;
   --chip:#202633; --shadow:0 12px 32px rgba(0,0,0,.45); --shadow-sm:0 4px 14px rgba(0,0,0,.35);
 }
+/* ---- color palettes (accent + soft tint; work in light & dark) ---- */
+html[data-palette="purple"]{--accent:#6d4bb8;--accent2:#8b6fd6;--accent-soft:#e9e2f8;--on-accent:#ffffff;--bg:#f5f2fb}
+html[data-palette="purple"][data-theme="dark"]{--accent:#b79af0;--accent2:#cdb4ff;--accent-soft:#2a2140;--on-accent:#1d1430;--bg:#100d17}
+html[data-palette="teal"]{--accent:#0f766e;--accent2:#14b8a6;--accent-soft:#d7f0ec;--on-accent:#ffffff;--bg:#f0f7f5}
+html[data-palette="teal"][data-theme="dark"]{--accent:#5eead4;--accent2:#99f6e4;--accent-soft:#12332f;--on-accent:#04211d;--bg:#0a1214}
+html[data-palette="rose"]{--accent:#be3455;--accent2:#e0567a;--accent-soft:#fbe3ea;--on-accent:#ffffff;--bg:#fbf2f4}
+html[data-palette="rose"][data-theme="dark"]{--accent:#fb9db4;--accent2:#ffc2d1;--accent-soft:#3a1c26;--on-accent:#2b0f18;--bg:#140d10}
+html[data-palette="blue"]{--accent:#2563eb;--accent2:#4f83f1;--accent-soft:#dfeaff;--on-accent:#ffffff;--bg:#f1f5fd}
+html[data-palette="blue"][data-theme="dark"]{--accent:#93c5fd;--accent2:#bfdbfe;--accent-soft:#1c2a44;--on-accent:#0b1c38;--bg:#0b101c}
+html[data-palette="green"]{--accent:#3f7d2c;--accent2:#5da244;--accent-soft:#e4f0dc;--on-accent:#ffffff;--bg:#f3f7ee}
+html[data-palette="green"][data-theme="dark"]{--accent:#a7d68f;--accent2:#c4e8ae;--accent-soft:#22331a;--on-accent:#16240f;--bg:#0d120b}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 11px;
+  background:var(--surface2);border:2px solid var(--line);border-radius:18px;font-weight:700;font-size:.86rem;color:var(--muted);
+  transition:border-color .3s,background-color .3s,color .3s,transform .25s var(--ease)}
+.swatch:hover{transform:translateY(-1px)}
+.swatch.on{border-color:var(--accent);color:var(--text);background:var(--accent-soft)}
+.swatch i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),var(--shadow-sm)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 body{margin:0;font-family:"Vazirmatn",Tahoma,system-ui,sans-serif;background:
@@ -59,7 +79,7 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);-webkit-backd
   transition:transform .25s var(--ease),background-color .3s,box-shadow .3s}
 .icon-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
 .settings-btn{position:fixed;z-index:40;bottom:calc(18px + env(safe-area-inset-bottom));inset-inline-start:16px;
-  height:54px;padding:0 20px;border-radius:999px;font-weight:800;font-size:.95rem;
+  height:48px;padding:0 17px;border-radius:999px;font-weight:800;font-size:.9rem;
   display:flex;align-items:center;gap:9px;
   background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);
   box-shadow:0 14px 34px rgba(0,0,0,.35);
@@ -79,17 +99,17 @@ header{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);-webkit-backd
 
 .search-row{display:flex;gap:10px;flex-wrap:wrap}
 .search{flex:1 1 240px;display:flex;align-items:center;gap:9px;background:var(--surface);
-  border:1px solid var(--line);border-radius:18px;padding:0 16px;height:54px;box-shadow:var(--shadow-sm);
+  border:1px solid var(--line);border-radius:16px;padding:0 14px;height:48px;box-shadow:var(--shadow-sm);
   transition:border-color .3s,box-shadow .3s,transform .25s var(--ease)}
 .search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
 .search input{flex:1;border:0;background:none;outline:none;font-size:1rem;min-width:0}
 .search input::placeholder{color:var(--muted)}
-.sort{height:54px;border-radius:18px;border:1px solid var(--line);background:var(--surface);
-  padding:0 14px;font-weight:600;box-shadow:var(--shadow-sm);cursor:pointer}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sort{height:44px;border-radius:15px;border:1px solid var(--line);background:var(--surface);
+  padding:0 12px;font-weight:600;font-size:.9rem;box-shadow:var(--shadow-sm);cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:5px 12px;border-radius:999px;background:var(--chip);color:var(--muted);
-  font-size:.8rem;font-weight:600;border:1px solid transparent;
+.chip{flex:none;padding:8px 16px;border-radius:999px;background:var(--chip);color:var(--muted);
+  font-size:.88rem;font-weight:600;border:1px solid transparent;
   transition:transform .25s var(--ease),background-color .3s,color .3s,box-shadow .3s}
 .chip:hover{transform:translateY(-1px)}
 .chip.on{background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-sm)}
@@ -120,19 +140,19 @@ html[data-layout="row"] .list,html[data-layout="full"] .list{grid-template-colum
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .summary.open{display:block}
 .card-actions{margin-top:auto;display:flex;gap:8px;align-items:center;padding-top:6px}
-.dl{flex:1;text-align:center;text-decoration:none;font-weight:800;font-size:.92rem;
+.dl{flex:1;text-align:center;text-decoration:none;font-weight:800;font-size:.85rem;white-space:nowrap;
   background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);
-  padding:12px;border-radius:16px;box-shadow:var(--shadow-sm);
+  padding:9px 10px;border-radius:13px;box-shadow:var(--shadow-sm);
   transition:transform .25s var(--ease),box-shadow .3s,filter .3s}
 .dl:hover{transform:translateY(-1px);filter:brightness(1.05);box-shadow:var(--shadow)}
 .dl:active{transform:scale(.97)}
-.more-btn{padding:12px 14px;border-radius:16px;background:var(--surface2);font-weight:700;font-size:.88rem;color:var(--muted);
+.more-btn{padding:9px 12px;border-radius:13px;background:var(--surface2);font-weight:700;font-size:.82rem;white-space:nowrap;color:var(--muted);
   transition:transform .25s var(--ease),background-color .3s,color .3s}
 .more-btn:hover{color:var(--text)}
 
 /* row layout: compact horizontal */
 html[data-layout="row"] .summary{-webkit-line-clamp:2}
-html[data-layout="row"] .dl{flex:none;padding:11px 22px}
+html[data-layout="row"] .dl{flex:none;padding:9px 18px}
 /* full layout: roomier */
 html[data-layout="full"] .card h3{font-size:1.2rem}
 html[data-layout="full"] .summary{-webkit-line-clamp:5}
@@ -282,6 +302,16 @@ footer a{color:var(--accent);font-weight:700;text-decoration:none}
     <button type="button" data-theme-choice="dark">مشکی</button>
   </div>
 
+  <h4>رنگ‌بندی</h4>
+  <div class="swatches" id="paletteSwatches">
+    <button class="swatch" type="button" data-palette-choice="brown"><i style="background:linear-gradient(135deg,#d9a45b,#8a5a2b)"></i>قهوه‌ای</button>
+    <button class="swatch" type="button" data-palette-choice="purple"><i style="background:linear-gradient(135deg,#b79af0,#6d4bb8)"></i>بنفش</button>
+    <button class="swatch" type="button" data-palette-choice="teal"><i style="background:linear-gradient(135deg,#5eead4,#0f766e)"></i>فیروزه‌ای</button>
+    <button class="swatch" type="button" data-palette-choice="rose"><i style="background:linear-gradient(135deg,#fb9db4,#be3455)"></i>رز</button>
+    <button class="swatch" type="button" data-palette-choice="blue"><i style="background:linear-gradient(135deg,#93c5fd,#2563eb)"></i>آبی</button>
+    <button class="swatch" type="button" data-palette-choice="green"><i style="background:linear-gradient(135deg,#a7d68f,#3f7d2c)"></i>سبز</button>
+  </div>
+
   <h4>چیدمان رمان‌ها</h4>
   <button class="opt" type="button" data-layout-choice="row">
     <span class="preview pv-row"><i class="a"></i><i></i><i></i></span>
@@ -428,6 +458,17 @@ if (typeof document !== "undefined") (function () {
   });
   document.querySelectorAll("[data-theme-choice]").forEach(function (b) {
     b.onclick = function () { applyTheme(b.dataset.themeChoice, true); };
+  });
+  function applyPalette(pal, save) {
+    document.documentElement.dataset.palette = pal;
+    document.querySelectorAll("[data-palette-choice]").forEach(function (b) {
+      b.classList.toggle("on", b.dataset.paletteChoice === pal);
+    });
+    if (save) try { localStorage.setItem("romanism-palette", pal); } catch (e) {}
+  }
+  applyPalette(document.documentElement.dataset.palette || "brown", false);
+  document.querySelectorAll("[data-palette-choice]").forEach(function (b) {
+    b.onclick = function () { applyPalette(b.dataset.paletteChoice, true); }; /* live preview */
   });
 
   /* version choice (new / old) */
