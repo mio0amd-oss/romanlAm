@@ -2654,7 +2654,7 @@ private fun MessageState(
 private fun SkeletonGrid() {
     val brush = shimmerBrush()
     LazyVerticalGrid(
-        columns = GridCells.Fixed(if (layoutMode == LayoutMode.GRID) 2 else 1),
+        columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
