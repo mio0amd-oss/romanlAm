@@ -18,6 +18,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDecay
@@ -104,6 +109,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -697,6 +703,16 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
 
     // وضعیت گرید برای نوار اسکرول کناری.
     val gridState = rememberLazyGridState()
+    // جمع‌شدن بخش بالا هنگام اسکرول رو به پایین تا رمان‌های بیشتری دیده
+    // شوند؛ نزدیک بالای لیست که برگردی دوباره باز می‌شود. فقط بولین
+    // مشتق‌شده خوانده می‌شود تا هر فریم اسکرول بازرسم نسازد.
+    val topCollapsed by remember {
+        derivedStateOf {
+            gridState.firstVisibleItemIndex > 1 ||
+                (gridState.firstVisibleItemIndex == 1 &&
+                    gridState.firstVisibleItemScrollOffset > 160)
+        }
+    }
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -1134,6 +1150,12 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
 
             Column(modifier = Modifier.fillMaxSize()) {
 
+              AnimatedVisibility(
+                visible = !topCollapsed,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+              ) {
+               Column {
                 ReaderHeader(
                     count = allPosts.size,
                     refreshing = refreshing,
@@ -1162,7 +1184,17 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                     }
                 )
 
-                Spacer(Modifier.height(14.dp))
+                // بنر ری‌اکشن درست زیر هدر رمانیسم، بالای جستجو.
+                if (banner != null && !bannerDismissed) {
+                    Spacer(Modifier.height(8.dp))
+                    CampaignBanner(
+                        banner = banner!!,
+                        onDismiss = { bannerDismissed = true },
+                        onReact = { openUrl(context, banner!!.postUrl) }
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
 
                 SearchField(
                     query = query,
@@ -1173,18 +1205,18 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                         libraryFilter = LibraryFilter.ALL
                     }
                 )
+               }
+              }
 
                 Spacer(Modifier.height(10.dp))
 
-                // بنر کمپین لایک بالای تگ‌ها هم هست (علاوه بر بنر بین رمان‌ها).
-                if (banner != null && !bannerDismissed) {
-                    CampaignBanner(
-                        banner = banner!!,
-                        onDismiss = { bannerDismissed = true },
-                        onReact = { openUrl(context, banner!!.postUrl) }
-                    )
-                    Spacer(Modifier.height(10.dp))
+                val continuePosts = remember(allPosts, readingProgress) {
+                    allPosts
+                        .filter { (readingProgress[it.fileUrl]?.page ?: 0) > 0 }
+                        .sortedByDescending { readingProgress[it.fileUrl]?.updatedAt ?: 0L }
                 }
+                val showContinue = continuePosts.isNotEmpty() && query.isBlank() &&
+                    activeTag == null && libraryFilter == LibraryFilter.ALL
 
                 // ردیف تگ‌های جستجو: همه، عاشقانه، صحنه‌دار، ...
                 LazyRow(
@@ -1209,6 +1241,7 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                             },
                             label = { Text(tag) },
                             shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.height(40.dp),
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = PlumSurfaceHigh,
                                 selectedContainerColor = RoseMain,
@@ -1230,6 +1263,26 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    // وقتی بخش بالا جمع شده، «ادامه‌ی مطالعه» اینجا کنار
+                    // نشان‌شده‌ها می‌آید؛ زدنش برمی‌گردد بالای لیست و
+                    // بخش ادامه‌ی مطالعه دوباره باز می‌شود.
+                    if (topCollapsed && showContinue) {
+                        item {
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    scope.launch { gridState.animateScrollToItem(0) }
+                                },
+                                label = { Text("ادامه‌ی مطالعه") },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.height(40.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = RoseMain,
+                                    labelColor = Color.White
+                                )
+                            )
+                        }
+                    }
                     item {
                         LibraryFilterChip(
                             filter = LibraryFilter.FAVORITES,
@@ -1404,14 +1457,12 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                 }
 
                 // ادامه‌ی مطالعه: ردیف افقی رمان‌های نیمه‌خوانده، مثل آنلاین.
-                val continuePosts = remember(allPosts, readingProgress) {
-                    allPosts
-                        .filter { (readingProgress[it.fileUrl]?.page ?: 0) > 0 }
-                        .sortedByDescending { readingProgress[it.fileUrl]?.updatedAt ?: 0L }
-                }
-                if (continuePosts.isNotEmpty() && query.isBlank() &&
-                    activeTag == null && libraryFilter == LibraryFilter.ALL
-                ) {
+              AnimatedVisibility(
+                visible = !topCollapsed && showContinue,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+              ) {
+               Column {
                     Text(
                         text = "ادامه‌ی مطالعه",
                         style = MaterialTheme.typography.titleMedium,
@@ -1472,7 +1523,8 @@ fun AppRoot(openUpdateInitially: Boolean = false) {
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                }
+               }
+              }
 
                 when {
                     loading && allPosts.isEmpty() -> SkeletonGrid()
@@ -1647,12 +1699,12 @@ private fun ReaderHeader(
         0f
     }
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 18.dp, end = 10.dp, top = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp)
     ) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(46.dp)
@@ -1674,7 +1726,10 @@ private fun ReaderHeader(
             Text(
                 text = "رمانیسم",
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink
+                color = Ink,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = if (count > 0) {
@@ -1683,13 +1738,24 @@ private fun ReaderHeader(
                     "در حال همگام‌سازی با romanism.ir…"
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = InkSoft
+                color = InkSoft,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
+      }
 
+      // دکمه‌های هدر در ردیف جدا و تمام‌عرض تا عنوان فشرده نشود؛
+      // هرکدام هدف لمسی ۴۸dp دارند و یکنواخت پخش شده‌اند.
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
         // دکمه‌ی آپدیت: وقتی نسخه‌ی تازه هست پررنگ و با نقطه‌ی قرمز،
         // وقتی نیست کم‌رنگ تا معلوم باشد چیزی برای آپدیت نیست.
-        IconButton(onClick = onUpdateClick) {
+        IconButton(onClick = onUpdateClick, modifier = Modifier.size(48.dp)) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Outlined.SystemUpdate,
@@ -1710,7 +1776,7 @@ private fun ReaderHeader(
             }
         }
 
-        IconButton(onClick = onRefresh, enabled = !refreshing) {
+        IconButton(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Outlined.Refresh,
                 contentDescription = "به‌روزرسانی",
@@ -1721,7 +1787,7 @@ private fun ReaderHeader(
             )
         }
 
-        IconButton(onClick = onOpenLocal) {
+        IconButton(onClick = onOpenLocal, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Outlined.FolderOpen,
                 contentDescription = "باز کردن فایل",
@@ -1729,7 +1795,7 @@ private fun ReaderHeader(
             )
         }
 
-        IconButton(onClick = onSupport) {
+        IconButton(onClick = onSupport, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Outlined.SupportAgent,
                 contentDescription = "پشتیبانی",
@@ -1737,7 +1803,7 @@ private fun ReaderHeader(
             )
         }
 
-        IconButton(onClick = onDisplay) {
+        IconButton(onClick = onDisplay, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Outlined.Tune,
                 contentDescription = "تنظیم نمایش",
@@ -1745,7 +1811,7 @@ private fun ReaderHeader(
             )
         }
 
-        IconButton(onClick = onDonate) {
+        IconButton(onClick = onDonate, modifier = Modifier.size(48.dp)) {
             Box(
                 modifier = Modifier
                     .size(34.dp)
@@ -1756,6 +1822,7 @@ private fun ReaderHeader(
                 Text("💰", fontSize = 16.sp)
             }
         }
+      }
     }
 }
 
@@ -1771,6 +1838,7 @@ private fun LibraryFilterChip(
         onClick = onClick,
         label = { Text(filter.label) },
         shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.height(40.dp),
         colors = FilterChipDefaults.filterChipColors(
             containerColor = PlumSurfaceHigh,
             selectedContainerColor = RoseMain,
@@ -1992,7 +2060,7 @@ private fun BookCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(10.dp),
+                    .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // عنوان + قلب نشان‌کردن.
@@ -2009,7 +2077,7 @@ private fun BookCard(
                     )
                     IconButton(
                         onClick = onToggleFavorite,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
                             imageVector = if (isFavorite) {
