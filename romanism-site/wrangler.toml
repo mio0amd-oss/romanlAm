@@ -1,0 +1,17 @@
+# romansite — romanism.ir / online / new / nevis (one Worker, hostname routing in code)
+# Deploy: wrangler deploy (after: python3 build_slim.py)
+# Custom domains below MUST stay listed so wrangler deploy keeps/claims them.
+# www.romanism.ir does not resolve today, so it is intentionally not listed.
+name = "romansite"
+main = "worker-slim.js"
+compatibility_date = "2026-11-02"
+
+routes = [
+  { pattern = "romanism.ir", custom_domain = true },
+  { pattern = "online.romanism.ir", custom_domain = true },
+  { pattern = "new.romanism.ir", custom_domain = true },
+  { pattern = "nevis.romanism.ir", custom_domain = true },
+]
+
+# No bindings: deploy_chunked.py metadata used bindings: [] and the worker
+# code references no KV/D1/R2 bindings (posts.json is proxied + edge-cached).
